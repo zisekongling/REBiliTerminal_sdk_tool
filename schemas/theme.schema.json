@@ -163,6 +163,15 @@
         "pattern": "^assets/icons/.+\\.(png|webp|svg)$"
       }
     },
+    "watchComfort": {
+      "description": "宿主舒适度建议，可声明为 optional；系统无障碍、原生操作与用户留白优先。",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "roundInsetDp": {"type": "integer", "minimum": 0, "maximum": 24},
+        "highContrast": {"type": "boolean"},
+        "reduceMotion": {"type": "boolean"}
+      }
+    },
     "pages": {
       "type": "object",
       "description": "按宿主稳定 pageId 声明单页局部覆写与声明式布局（禁止覆盖伪装页）。",

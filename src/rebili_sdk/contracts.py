@@ -85,6 +85,7 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "layout.dsl_v2",
     "player.hud_v1",
     "menu.surface_v1",
+    "watch.comfort_v1",
     "motion.transition",
     "settings.declarative",
     "scope.page",

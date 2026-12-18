@@ -64,6 +64,7 @@ rebili-sdk theme push dist/ocean.rebtheme --json
 | [`docs/rebtheme-protocol-v1.md`](docs/rebtheme-protocol-v1.md) | `.rebtheme` Schema v1 精确协议规范（严格对齐宿主源码） |
 | [`docs/host-contracts.md`](docs/host-contracts.md) | 宿主 16 页面 / 6 组件 / 8 动作 / 2 插槽 / 12 能力 / 20 `bindTarget` 参考 |
 | [`docs/plugin-architecture-roadmap.md`](docs/plugin-architecture-roadmap.md) | 主题插件、通用扩展与播放源插件演进边界 |
+| [圆屏舒适度与静态效果](docs/watch-comfort-v1.md) | 圆屏留白、设备大字和高对比、低电量降级与 CLI 检查 |
 | [`examples/`](examples/) | 11 套参考工程（含多文件主题、两种独立播放器 HUD 与普通环形菜单） |
 | [`schemas/`](schemas/) | `manifest.schema.json` 与 `theme.schema.json`（Draft 2020-12） |
 

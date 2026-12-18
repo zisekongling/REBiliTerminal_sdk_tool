@@ -55,6 +55,7 @@ from rebili_sdk.contracts import (
     TOKEN_NUMERIC_RANGES,
     is_action_allowed_on_page,
 )
+from rebili_sdk.watch_comfort import check_watch_comfort
 from rebili_sdk.layouts import validate_layouts
 from rebili_sdk.tokens import contrast_ratio
 
@@ -425,6 +426,7 @@ def validate_manifest_and_theme(
     if not isinstance(theme, dict):
         return ValidationReport(ok=False, errors=["theme.json 必须是 JSON 对象"])
 
+    errors.extend(check_watch_comfort(manifest, theme))
     if _json_depth(manifest) > MAX_JSON_DEPTH or _json_depth(theme) > MAX_JSON_DEPTH:
         errors.append(f"JSON 嵌套深度超过上限 {MAX_JSON_DEPTH}")
 

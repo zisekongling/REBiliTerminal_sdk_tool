@@ -193,6 +193,10 @@ class ScreenProfile:
     performance_tier: str = "standard"  # low | standard | high
     low_power_mode: bool = False
     reduced_motion: bool = False
+    high_contrast: bool = False
+    touch_exploration: bool = False
+    low_battery: bool = False
+    round_adapt_enabled: bool = True
 
     @property
     def effective_density_dpi(self) -> int:
@@ -238,6 +242,11 @@ class ScreenProfile:
             "apiLevel": self.api_level,
             "performanceTier": self.performance_tier,
             "lowPowerMode": self.low_power_mode,
+            "lowBattery": self.low_battery,
+            "reducedMotion": self.reduced_motion,
+            "highContrast": self.high_contrast,
+            "touchExploration": self.touch_exploration,
+            "roundAdaptEnabled": self.round_adapt_enabled,
             "isCompactWatch": self.is_compact_watch,
             "shouldDegradeEffects": self.should_degrade_effects,
         }
@@ -246,6 +255,12 @@ class ScreenProfile:
 # 典型手表屏幕预设（源自 RE:哔哩终端匿名机型样本与官方 AVD 基线）
 SCREEN_PRESETS: dict[str, ScreenProfile] = {
     "round_466": ScreenProfile("round", 466, 466, 320),
+    "round_large_text": ScreenProfile(font_scale=1.3),
+    "round_extra_large_text": ScreenProfile(font_scale=1.6),
+    "round_high_contrast": ScreenProfile(high_contrast=True),
+    "round_reader": ScreenProfile(touch_exploration=True),
+    "round_reduced_motion": ScreenProfile(reduced_motion=True),
+    "round_low_battery": ScreenProfile(low_battery=True),
     "round_396": ScreenProfile("round", 396, 396, 320),
     "rect_378x496": ScreenProfile("rect", 378, 496, 320),
     "rect_372x430": ScreenProfile("rect", 372, 430, 320),

@@ -63,6 +63,8 @@ class ResolvedAppearance:
     page_layout: ResolvedPageLayout
     degraded_reasons: list[str] = field(default_factory=list)
 
+    watch_comfort: dict[str, Any] = field(default_factory=dict)
+
     def flat_values(self) -> dict[str, Any]:
         out: dict[str, Any] = {}
         for group_name, mapping in (
@@ -90,6 +92,7 @@ class ResolvedAppearance:
             "iconOverrides": self.icon_overrides,
             "pageLayout": self.page_layout.to_dict(),
             "degradedReasons": self.degraded_reasons,
+            "watchComfort": self.watch_comfort,
         }
 
 
@@ -347,6 +350,7 @@ class ThemeResolver:
 
     def __init__(self, extra_themes: dict[str, dict[str, Any]] | None = None) -> None:
         self.themes: dict[str, dict[str, Any]] = build_builtin_themes()
+        self.external_ids = set(extra_themes or {})
         if extra_themes:
             self.themes.update(extra_themes)
 
@@ -549,7 +553,35 @@ class ThemeResolver:
             )
 
         # L7: HOST_GUARD（低功耗 / 低端 / API < 21 静态降级）
-        if req_screen.should_degrade_effects:
+        pref = next((a["theme"]["watchComfort"] for _, a in reversed(chain)
+                     if isinstance(a["theme"].get("watchComfort"), dict)), None)
+        external = (resolved_theme_id in self.external_ids or style_theme_id in self.external_ids
+                    or any(t in self.external_ids for t in (component_mixins or {}).values()))
+        usable = not (page_desc and page_desc.isolated_theme) and (pref is not None or external)
+        pref = pref or {}
+        high = bool(usable and (pref.get("highContrast") or req_screen.high_contrast))
+        large = bool(usable and req_screen.font_scale >= 1.3)
+        touch = bool(usable and req_screen.touch_exploration)
+        static = bool(usable and (pref.get("reduceMotion") or req_screen.reduced_motion
+                                  or req_screen.should_degrade_effects or req_screen.low_battery))
+        n = pref.get("roundInsetDp", 0)
+        inset = (min(int(max(0, min(24, n)) * req_screen.effective_density + 0.5),
+                     min(req_screen.available_width_px, req_screen.available_height_px) // 8)
+                 if usable and req_screen.shape == "round" and req_screen.round_adapt_enabled
+                 and type(n) in (int, float) and 0 <= n <= 24 else 0)
+        native = high or (large and req_screen.font_scale >= 1.6) or touch
+        if native:
+            degraded_reasons.append("HOST_GUARD: 可读性优先，使用原生布局与操作入口")
+            layers.append((ResolutionLayer.HOST_GUARD, "global", "host.guard.type",
+                           {"typography.fontAsset": TokenValue.explicit("")}))
+        if high:
+            bg, fg = ("#FFFFFFFF", "#FF000000") if effective_light else ("#FF000000", "#FFFFFFFF")
+            surface_keys = {"background", "card", "surface", "surfaceContainerHigh", "surfaceContainerHighest", "onPrimary"}
+            c = {f"colors.{key}": TokenValue.explicit(bg if key in surface_keys else fg)
+                 for key in SUPPORTED_COLOR_KEYS}
+            c["effects.backgroundAsset"] = TokenValue.explicit("")
+            layers.append((ResolutionLayer.HOST_GUARD, "global", "host.guard.contrast", c))
+        if req_screen.should_degrade_effects or static or high:
             degraded_reasons.append("HOST_GUARD: 低性能/低功耗设备静态回退，关闭玻璃与氛围光")
             layers.append(
                 (
@@ -664,7 +696,9 @@ class ThemeResolver:
             shapes=shapes_res,
             effects=effects_res,
             components=components_res,
-            icon_overrides=merged_icons,
-            page_layout=resolved_layout,
+            icon_overrides={} if native else merged_icons,
+            page_layout=ResolvedPageLayout() if native else resolved_layout,
+            watch_comfort={"minRoundInsetPx": inset, "nativeLayout": native, "highContrast": high,
+                           "largeText": large, "touchExploration": touch, "staticEffects": static},
             degraded_reasons=degraded_reasons,
         )

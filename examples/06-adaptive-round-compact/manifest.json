@@ -9,7 +9,9 @@
     "shapes.radius",
     "typography.scale"
   ],
-  "optional": [],
+  "optional": [
+    "watch.comfort_v1"
+  ],
   "supportedScopes": [
     "global"
   ]

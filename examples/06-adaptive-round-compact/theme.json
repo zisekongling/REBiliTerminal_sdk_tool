@@ -43,5 +43,10 @@
         }
       }
     }
-  ]
+  ],
+  "watchComfort": {
+    "roundInsetDp": 12,
+    "highContrast": false,
+    "reduceMotion": false
+  }
 }
