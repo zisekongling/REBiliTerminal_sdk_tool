@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from rebili_sdk.menu_surface import validate_menu_surface
-from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TARGET, validate_hud_layout
+from rebili_sdk.player_hud import CONTROL_ACTIONS, CONTROL_TARGETS, HUD_ACTIONS, HUD_TARGET, valid_control_targets, validate_hud_layout
 from rebili_sdk.contracts import (
     HOST_PAGES, MAX_TOTAL_UNCOMPRESSED_BYTES, MAX_ZIP_ENTRIES, SENSITIVE_TOKENS,
 )
@@ -117,8 +117,8 @@ def _validate_document(
     errors.extend(f"layouts[{target}] ({path}): {msg}" for msg in
                   validate_hud_layout(doc, target, capabilities, settings))
     errors.extend(f"layouts[{target}] ({path}): {msg}" for msg in validate_menu_surface(doc, target, capabilities))
-    node_types = DSL_NODE_TYPES | {"seek"} if target == HUD_TARGET else DSL_NODE_TYPES
-    actions = HUD_ACTIONS if target == HUD_TARGET else DSL_ACTIONS
+    node_types = DSL_NODE_TYPES | {"seek"} if target in CONTROL_TARGETS | {HUD_TARGET} else DSL_NODE_TYPES
+    actions = CONTROL_ACTIONS if target in CONTROL_TARGETS else (HUD_ACTIONS if target == HUD_TARGET else DSL_ACTIONS)
     count = 0
 
     def walk(node: Any, depth: int, label: str) -> None:
@@ -169,6 +169,8 @@ def validate_layouts(
     capabilities: Iterable[str] = (), settings: Any = None,
 ) -> None:
     refs = _layout_refs(overrides, errors)
+    if not valid_control_targets(refs):
+        errors.append("播放器控制层必须完整声明四个画面")
     if asset_files is None:  # 单独校验 metadata 时没有文件表；build/validate ZIP 总是传字典（可空）。
         return
     targets: dict[str, list[str]] = {}

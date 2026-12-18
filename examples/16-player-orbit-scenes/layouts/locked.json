@@ -1,0 +1,24 @@
+{
+  "dslVersion": 2,
+  "target": "player.controls.locked",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "bind": "player.clock",
+        "textColor": "#FFFFFF",
+        "singleLine": true
+      },
+      {
+        "type": "text",
+        "bind": "player.remaining",
+        "textColor": "#FFFFFF",
+        "singleLine": true
+      }
+    ],
+    "gravity": "center",
+    "width": "match",
+    "height": "match"
+  }
+}

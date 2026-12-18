@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.scene_minimal",
+  "name": "四景极简",
+  "author": "SDK 示例",
+  "version": "1.0.0",
+  "requires": [
+    "layout.dsl_v2",
+    "player.controls_v1"
+  ],
+  "supportedScopes": [
+    "page"
+  ]
+}

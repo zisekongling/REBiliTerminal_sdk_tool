@@ -1,0 +1,116 @@
+{
+  "dslVersion": 2,
+  "target": "player.controls.fullscreen",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "bind": "player.clock",
+        "textColor": "#FFFFFF",
+        "singleLine": true
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "text": "时间",
+            "action": "@player/time_display",
+            "width": "40dp",
+            "height": "32dp",
+            "textSizeSp": 11,
+            "radiusDp": 10,
+            "bind": "player.timeDisplay"
+          },
+          {
+            "type": "text",
+            "bind": "player.duration",
+            "textColor": "#FFFFFF",
+            "singleLine": true
+          }
+        ],
+        "gravity": "center"
+      },
+      {
+        "type": "seek",
+        "width": "match",
+        "height": "28dp"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "text": "返回",
+            "action": "@player/back",
+            "width": "40dp",
+            "height": "32dp",
+            "textSizeSp": 11,
+            "radiusDp": 10
+          },
+          {
+            "type": "button",
+            "text": "播放",
+            "action": "@player/toggle",
+            "width": "40dp",
+            "height": "32dp",
+            "textSizeSp": 11,
+            "radiusDp": 10,
+            "bind": "player.playLabel",
+            "gesture": "dialSeek"
+          },
+          {
+            "type": "button",
+            "text": "更多",
+            "action": "@player/more",
+            "width": "40dp",
+            "height": "32dp",
+            "textSizeSp": 11,
+            "radiusDp": 10
+          }
+        ],
+        "gravity": "center"
+      },
+      {
+        "type": "row",
+        "children": [
+          {
+            "type": "button",
+            "text": "音量−",
+            "action": "@player/volume_down",
+            "width": "40dp",
+            "height": "32dp",
+            "textSizeSp": 11,
+            "radiusDp": 10,
+            "gesture": "holdRepeat"
+          },
+          {
+            "type": "button",
+            "text": "音量＋",
+            "action": "@player/volume_up",
+            "width": "40dp",
+            "height": "32dp",
+            "textSizeSp": 11,
+            "radiusDp": 10,
+            "gesture": "holdRepeat"
+          },
+          {
+            "type": "button",
+            "text": "全屏",
+            "action": "@player/fullscreen",
+            "width": "40dp",
+            "height": "32dp",
+            "textSizeSp": 11,
+            "radiusDp": 10
+          }
+        ],
+        "gravity": "center"
+      }
+    ],
+    "gravity": "center",
+    "width": "match",
+    "height": "match",
+    "paddingTopDp": 28
+  }
+}

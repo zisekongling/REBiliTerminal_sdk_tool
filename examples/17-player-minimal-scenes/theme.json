@@ -1,0 +1,18 @@
+{
+  "colors": {
+    "primary": "#555555"
+  },
+  "layouts": {
+    "player.controls.normal": "layouts/normal.json",
+    "player.controls.more": "layouts/more.json",
+    "player.controls.locked": "layouts/locked.json",
+    "player.controls.fullscreen": "layouts/fullscreen.json"
+  },
+  "light": {
+    "colors": {
+      "link": "#155493",
+      "primary": "#555555",
+      "onPrimary": "#FFFFFF"
+    }
+  }
+}

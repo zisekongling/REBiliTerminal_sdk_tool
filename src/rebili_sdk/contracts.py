@@ -84,6 +84,7 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "layout.template",
     "layout.dsl_v2",
     "player.hud_v1",
+    "player.controls_v1",
     "menu.surface_v1",
     "motion.transition",
     "settings.declarative",
@@ -482,10 +483,14 @@ def is_action_allowed_on_page(page_id: str, action_id: str) -> bool:
 
 def export_contracts_snapshot() -> dict[str, Any]:
     """导出完整宿主契约字典，供 `rebili-sdk contracts --json` 与 AI Agent 直接读取。"""
-    from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TEXT, HUD_CAPABILITY, HUD_TARGET
+    from rebili_sdk.player_hud import CONTROL_ACTIONS, CONTROL_TARGETS, CONTROL_CAP, REPEAT_ACTIONS, HUD_ACTIONS, HUD_TEXT, HUD_CAPABILITY, HUD_TARGET
     return {
         "menuSurface": {"target": "menu.surface", "requires": "menu.surface_v1", "items": "menu.enabled",
                         "pageSizes": [4, 6, 8], "activation": ["tap", "doubleTap"], "itemBind": "menu.label"},
+        "playerControls": {"targets": sorted(CONTROL_TARGETS), "requires": CONTROL_CAP,
+                           "actions": sorted(CONTROL_ACTIONS), "repeatActions": sorted(REPEAT_ACTIONS),
+                           "textBinds": sorted(HUD_TEXT | {"player.timeDisplay"}), "lockedReadOnly": True,
+                           "maxNodesPerScene": 40},
         "playerHud": {"target": HUD_TARGET, "requires": HUD_CAPABILITY, "actions": sorted(HUD_ACTIONS),
                       "textBinds": sorted(HUD_TEXT), "shapes": ["round"], "layouts": ["radial", "seek"]},
         "schemaVersion": SUPPORTED_SCHEMA_VERSION,
