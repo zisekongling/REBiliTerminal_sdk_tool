@@ -1,0 +1,11 @@
+{
+  "colors": { "primary": "#345478" },
+  "cornerShortcuts": { "upperRight": "top", "lowerRight": "bottom", "distanceDp": "distance" },
+  "settings": [
+    { "id": "top", "title": "从右上向内划", "type": "single_choice", "default": "@shortcut/off",
+      "options": ["@shortcut/off", "@shortcut/menu", "@shortcut/history"] },
+    { "id": "bottom", "title": "从右下向内划", "type": "single_choice", "default": "@shortcut/off",
+      "options": ["@shortcut/off", "@shortcut/favorites", "@shortcut/watch_later", "@shortcut/menu"] },
+    { "id": "distance", "title": "划动多远才触发", "type": "slider", "default": 32, "min": 20, "max": 64, "unit": "dp" }
+  ]
+}

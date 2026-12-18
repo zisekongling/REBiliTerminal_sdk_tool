@@ -85,6 +85,7 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "layout.dsl_v2",
     "player.hud_v1",
     "menu.surface_v1",
+    "navigation.corner_shortcuts_v1",
     "motion.transition",
     "settings.declarative",
     "scope.page",
@@ -482,8 +483,11 @@ def is_action_allowed_on_page(page_id: str, action_id: str) -> bool:
 
 def export_contracts_snapshot() -> dict[str, Any]:
     """导出完整宿主契约字典，供 `rebili-sdk contracts --json` 与 AI Agent 直接读取。"""
+    from rebili_sdk.corner_shortcuts import ACTIONS as CORNER_ACTIONS, CAPABILITY as CORNER_CAP
     from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TEXT, HUD_CAPABILITY, HUD_TARGET
     return {
+        "cornerShortcuts": {"requires": CORNER_CAP, "settingRefs": ["upperRight", "lowerRight", "distanceDp"],
+                            "actions": sorted(CORNER_ACTIONS), "distanceDp": [20, 64], "defaultOff": True},
         "menuSurface": {"target": "menu.surface", "requires": "menu.surface_v1", "items": "menu.enabled",
                         "pageSizes": [4, 6, 8], "activation": ["tap", "doubleTap"], "itemBind": "menu.label"},
         "playerHud": {"target": HUD_TARGET, "requires": HUD_CAPABILITY, "actions": sorted(HUD_ACTIONS),

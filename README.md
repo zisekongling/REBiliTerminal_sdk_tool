@@ -55,6 +55,8 @@ rebili-sdk theme build my-ocean dist/ocean.rebtheme --json
 rebili-sdk theme push dist/ocean.rebtheme --json
 ```
 
+圆屏角落手势：[协议与联调清单](docs/corner-shortcuts-v1.md) · [可打包的独立示例](examples/12-corner-shortcuts)。
+
 ## 文档与规范索引
 
 | 文档 | 内容 |

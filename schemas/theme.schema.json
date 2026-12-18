@@ -145,6 +145,16 @@
       "description": "亮色模式专属令牌覆写（省略时沿用顶层暗色令牌）。",
       "$ref": "#/$defs/tokenBlock"
     },
+    "cornerShortcuts": {
+      "type": "object", "additionalProperties": false,
+      "anyOf": [{ "required": ["upperRight"] }, { "required": ["lowerRight"] }],
+      "description": "右上和右下角各引用一个独立单选设置（默认必须关闭）；距离可引用 20–64 dp 的滑动条。",
+      "properties": {
+        "upperRight": { "type": "string", "minLength": 1 },
+        "lowerRight": { "type": "string", "minLength": 1 },
+        "distanceDp": { "type": "string", "minLength": 1 }
+      }
+    },
     "layouts": {
       "type": "object",
       "description": "将布局目标映射到 ZIP 中实际存在的 Layout DSL JSON 文件。",

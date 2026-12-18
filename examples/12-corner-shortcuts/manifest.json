@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.corner_compass",
+  "name": "双角捷径",
+  "author": "REBili SDK examples",
+  "version": "1.0.0",
+  "requires": ["navigation.corner_shortcuts_v1", "settings.declarative"],
+  "supportedScopes": ["global", "page"]
+}
