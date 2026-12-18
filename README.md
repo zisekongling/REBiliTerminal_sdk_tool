@@ -84,3 +84,5 @@ rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
+
+- [插件自己的设置页：分组、预览与拖拽排序](docs/author-settings.md)

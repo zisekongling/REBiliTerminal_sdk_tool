@@ -1,0 +1,11 @@
+{
+  "target": "player.hud", "dslVersion": 2,
+  "root": {"type":"column","gravity":"center","children":[
+    {"type":"button","text":"返回","action":"@player/back"},
+    {"type":"button","text":"播放","action":"@player/toggle"},
+    {"type":"row","children":[
+      {"type":"button","text":"倍速","action":"@player/speed","orderSetting":"speed"},
+      {"type":"button","text":"音量","action":"@player/volume_up","orderSetting":"volume"}
+    ]}
+  ]}
+}

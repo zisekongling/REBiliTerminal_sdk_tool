@@ -87,6 +87,7 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "menu.surface_v1",
     "motion.transition",
     "settings.declarative",
+    "settings.form_v1",
     "scope.page",
     "scope.component",
 )
@@ -484,6 +485,8 @@ def export_contracts_snapshot() -> dict[str, Any]:
     """导出完整宿主契约字典，供 `rebili-sdk contracts --json` 与 AI Agent 直接读取。"""
     from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TEXT, HUD_CAPABILITY, HUD_TARGET
     return {
+        "settingsForm": {"requires": "settings.form_v1", "scopes": ["global", "list", "player"],
+                         "maxSettings": 64, "orderGroupSize": [2, 12], "commit": "explicit"},
         "menuSurface": {"target": "menu.surface", "requires": "menu.surface_v1", "items": "menu.enabled",
                         "pageSizes": [4, 6, 8], "activation": ["tap", "doubleTap"], "itemBind": "menu.label"},
         "playerHud": {"target": HUD_TARGET, "requires": HUD_CAPABILITY, "actions": sorted(HUD_ACTIONS),

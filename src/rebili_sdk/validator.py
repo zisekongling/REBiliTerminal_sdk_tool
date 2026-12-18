@@ -16,6 +16,7 @@ from typing import Any
 import xml.etree.ElementTree as ET
 import zipfile
 
+from rebili_sdk.settings_form import validate_settings_form
 from rebili_sdk.builtins_catalog import build_builtin_themes
 from rebili_sdk.contracts import (
     ALLOWED_GLASS_PRESETS,
@@ -578,6 +579,7 @@ def validate_manifest_and_theme(
                     )
 
     # 7. settings 专属设置校验
+    errors.extend(validate_settings_form(theme.get("settings"), requires))
     settings_arr = theme.get("settings")
     if settings_arr is not None:
         if not isinstance(settings_arr, list):

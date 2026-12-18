@@ -1,0 +1,10 @@
+{
+  "colors": {"primary": "#11AABB"},
+  "layouts": {"player.hud": "layouts/controls.json"},
+  "settings": [
+    {"id":"accent","type":"color","title":"主题色","scope":"global","default":"#11AABB","bindTarget":"colors.primary"},
+    {"id":"radius","type":"slider","title":"卡片圆角","scope":"list","min":0,"max":24,"default":12,"unit":"dp","bindTarget":"shapes.cardRadiusDp"},
+    {"id":"speed","type":"number","title":"倍速键","scope":"player","orderGroup":"shortcuts","min":1,"max":2,"default":1},
+    {"id":"volume","type":"number","title":"音量键","scope":"player","orderGroup":"shortcuts","min":1,"max":2,"default":2}
+  ]
+}

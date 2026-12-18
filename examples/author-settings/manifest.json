@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1, "id": "org.example.author_settings",
+  "name": "可调控制面板", "author": "REBili SDK", "version": "1.0.0",
+  "requires": ["settings.form_v1", "layout.dsl_v2", "player.hud_v1"],
+  "supportedScopes": ["global", "page"]
+}

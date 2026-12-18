@@ -43,7 +43,8 @@ class ScaffoldCliAndStudioTest(unittest.TestCase):
     def test_all_official_examples_build_and_validate(self) -> None:
         ex_dir = SDK_ROOT / "examples"
         dirs = sorted(p for p in ex_dir.iterdir() if p.is_dir())
-        self.assertEqual(len(dirs), 11)
+        self.assertTrue({f"{i:02d}" for i in range(1, 12)} <= {d.name.split("-")[0] for d in dirs})
+        self.assertIn("author-settings", {d.name for d in dirs})
         with tempfile.TemporaryDirectory() as tmp:
             for d in dirs:
                 out_pkg = Path(tmp) / f"{d.name}.rebtheme"

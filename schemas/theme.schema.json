@@ -249,6 +249,8 @@
           "max": { "type": "number" },
           "options": { "type": "array", "items": { "type": "string" } },
           "unit": { "type": "string" },
+          "scope": { "type": "string", "enum": ["global", "list", "player"] },
+          "orderGroup": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,32}$" },
           "bindTarget": {
             "type": "string",
             "enum": [
