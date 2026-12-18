@@ -479,6 +479,9 @@ def validate_manifest_and_theme(
             if bad_scopes:
                 errors.append(f"非法作用域声明: {bad_scopes}")
 
+    from rebili_sdk.dashboard import validate_dashboard
+    errors.extend(validate_dashboard(manifest, theme))
+
     # 2. 资产校验
     asset_paths: set[str] | None = set(asset_files.keys()) if asset_files is not None else None
     if asset_files:

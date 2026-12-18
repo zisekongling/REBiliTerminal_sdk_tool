@@ -84,3 +84,5 @@ rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
+
+可选的[自定义首页](docs/home-dashboard-v1.md)支持排列继续播放、离线缓存和收藏夹三个原生面板。

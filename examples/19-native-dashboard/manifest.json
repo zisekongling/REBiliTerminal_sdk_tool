@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.offline_dashboard",
+  "name": "离线优先首页",
+  "author": "REBili SDK",
+  "version": "1.0.0",
+  "optional": ["home.dashboard_v1"],
+  "supportedScopes": ["page"]
+}

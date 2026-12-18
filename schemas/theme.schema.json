@@ -231,6 +231,17 @@
         }
       }
     },
+    "dashboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["panels"],
+      "description": "只排列已有的原生面板，不能开启启动页、读取面板数据或传入跳转地址。",
+      "properties": {
+        "panels": {"type": "array", "minItems": 1, "maxItems": 3, "uniqueItems": true,
+          "items": {"type": "string", "enum": ["continue", "downloads", "favorites"]}},
+        "layout": {"type": "string", "enum": ["list", "pairs"], "default": "list"}
+      }
+    },
     "settings": {
       "type": "array",
       "description": "主题专属声明式设置（手表端 ThemeSettingsActivity 自动渲染动态表单）。",

@@ -1,0 +1,6 @@
+{
+  "dashboard": {
+    "panels": ["downloads", "continue", "favorites"],
+    "layout": "pairs"
+  }
+}

@@ -22,6 +22,7 @@ from rebili_sdk.contracts import (
     SUPPORTED_SHAPE_KEYS,
     SUPPORTED_TYPOGRAPHY_KEYS,
 )
+from rebili_sdk.dashboard import PANELS as DASHBOARD_PANELS
 from rebili_sdk.tokens import (
     AppearanceScope,
     OriginTraceEntry,
@@ -63,6 +64,9 @@ class ResolvedAppearance:
     page_layout: ResolvedPageLayout
     degraded_reasons: list[str] = field(default_factory=list)
 
+    # 仅全局快照含仪表盘结构，绝不含实际会话/收藏数据。
+    dashboard: dict[str, Any] | None = None
+
     def flat_values(self) -> dict[str, Any]:
         out: dict[str, Any] = {}
         for group_name, mapping in (
@@ -74,6 +78,8 @@ class ResolvedAppearance:
         ):
             for k, tv in mapping.items():
                 out[f"{group_name}.{k}"] = tv.value
+        if self.dashboard is not None:
+            out.update({f"dashboard.{k}": v for k, v in self.dashboard.items()})
         return out
 
     def to_dict(self) -> dict[str, Any]:
@@ -90,6 +96,7 @@ class ResolvedAppearance:
             "iconOverrides": self.icon_overrides,
             "pageLayout": self.page_layout.to_dict(),
             "degradedReasons": self.degraded_reasons,
+            **({"dashboard": self.dashboard} if self.dashboard is not None else {}),
         }
 
 
@@ -654,6 +661,14 @@ class ThemeResolver:
                     order = [str(x) for x in p_def["reorderedComponents"]]
             resolved_layout = compute_safe_layout_plan(page_desc, hidden, order, tpl)
 
+        dashboard = None
+        if req_scope.level == "global":
+            # 首页独立于其他页面的外观覆盖；子主题没有声明时沿用其父主题，最终退到原生。
+            form = next((entry["theme"]["dashboard"] for _, entry in reversed(chain)
+                         if "dashboard" in entry["theme"]), {})
+            dashboard = {"layout": form.get("layout", "list"),
+                         "panels": list(form.get("panels", DASHBOARD_PANELS))}
+
         return ResolvedAppearance(
             theme_id=resolved_theme_id,
             scope=req_scope.stable_key,
@@ -667,4 +682,5 @@ class ThemeResolver:
             icon_overrides=merged_icons,
             page_layout=resolved_layout,
             degraded_reasons=degraded_reasons,
+            dashboard=dashboard,
         )
