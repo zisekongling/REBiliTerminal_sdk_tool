@@ -16,6 +16,8 @@
   - **ADB 真机/模拟器调试桥（`adb devices` / `theme push`）**：一键编译校验并推送到手表/模拟器（支持普通版与共存版）。
 - **通用插件扩展位预留（`plugin list`）**：架构上已预留 `playback-source`（播放源插件）与 `extension`（通用功能扩展插件）注册模型，并严格标明当前宿主落地边界。
 
+插件作者可用 [列表页整页布局](docs/list-page-surface-v1.md) 重排原生列表及状态区，或从 [五页示例](examples/list-page-surface) 开始。
+
 ## 快速开始
 
 ### 安装（Python 3.10+，零外部依赖）

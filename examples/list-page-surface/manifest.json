@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.list_surface",
+  "name": "翻页书架",
+  "version": "1.0.0",
+  "author": "REBili SDK examples",
+  "requires": [
+    "list.surface_v1"
+  ],
+  "supportedScopes": [
+    "page"
+  ]
+}

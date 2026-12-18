@@ -1,0 +1,50 @@
+{
+  "dslVersion": 2,
+  "target": "list.surface.user.history",
+  "root": {
+    "type": "column",
+    "paddingDp": 2,
+    "children": [
+      {
+        "type": "slot",
+        "slot": "tools"
+      },
+      {
+        "type": "slot",
+        "slot": "body",
+        "children": [
+          {
+            "type": "slot",
+            "slot": "loading",
+            "gravity": "top",
+            "textSizeSp": 14,
+            "bold": false
+          },
+          {
+            "type": "slot",
+            "slot": "empty",
+            "gravity": "center",
+            "textSizeSp": 18,
+            "bold": false
+          },
+          {
+            "type": "slot",
+            "slot": "error",
+            "gravity": "bottom",
+            "textSizeSp": 16,
+            "bold": true
+          }
+        ]
+      },
+      {
+        "type": "slot",
+        "slot": "footer"
+      },
+      {
+        "type": "slot",
+        "slot": "header",
+        "bg": "$card"
+      }
+    ]
+  }
+}

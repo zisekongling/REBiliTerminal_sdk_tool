@@ -1,0 +1,12 @@
+{
+  "colors": {
+    "primary": "#315B7F"
+  },
+  "layouts": {
+    "list.surface.home.recommend": "layouts/recommend.json",
+    "list.surface.dynamic.feed": "layouts/dynamic.json",
+    "list.surface.favorite.folders": "layouts/folders.json",
+    "list.surface.favorite.videos": "layouts/videos.json",
+    "list.surface.user.history": "layouts/history.json"
+  }
+}
