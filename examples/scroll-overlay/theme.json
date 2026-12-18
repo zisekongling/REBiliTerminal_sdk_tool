@@ -1,0 +1,17 @@
+{
+  "scrollOverlay": {
+    "actions": [
+      "refresh",
+      "menu",
+      "top"
+    ],
+    "status": "clockBattery",
+    "hideWhileScrolling": true,
+    "idleCollapseMs": 3000,
+    "endPaddingDp": 24,
+    "cardDepth": true,
+    "excludePages": [
+      "downloads.list"
+    ]
+  }
+}

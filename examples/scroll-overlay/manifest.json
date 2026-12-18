@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.scroll_companion",
+  "name": "随行胶囊",
+  "author": "REBili SDK examples",
+  "version": "1.0.0",
+  "requires": [
+    "page.scroll_overlay_v1"
+  ],
+  "supportedScopes": [
+    "page"
+  ]
+}

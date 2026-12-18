@@ -84,3 +84,7 @@ rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
+
+### 按滚动状态定制列表浮层
+
+主题可以为已适配列表声明页首时钟电量、滚动时的胶囊、菜单/刷新/回顶、末行留白和可降级的卡片缩放。参见[协议与真机验收](docs/scroll-overlay-v1.md)和[可打包示例](examples/scroll-overlay)。

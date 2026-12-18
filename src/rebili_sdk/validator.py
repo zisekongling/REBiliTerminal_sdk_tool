@@ -56,6 +56,7 @@ from rebili_sdk.contracts import (
     is_action_allowed_on_page,
 )
 from rebili_sdk.layouts import validate_layouts
+from rebili_sdk.scroll_overlay import validate_scroll_overlay
 from rebili_sdk.tokens import contrast_ratio
 
 
@@ -485,6 +486,7 @@ def validate_manifest_and_theme(
         for rel_path, data in sorted(asset_files.items()):
             validate_asset_bytes(rel_path, data, errors, warnings)
 
+    errors.extend(validate_scroll_overlay(theme, requires))
     validate_layouts(
         theme.get("layouts", {}), asset_files, errors,
         capabilities=[c for c in requires if isinstance(c, str)] if isinstance(requires, list) else [],

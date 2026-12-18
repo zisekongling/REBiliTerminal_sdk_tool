@@ -43,7 +43,13 @@ class ScaffoldCliAndStudioTest(unittest.TestCase):
     def test_all_official_examples_build_and_validate(self) -> None:
         ex_dir = SDK_ROOT / "examples"
         dirs = sorted(p for p in ex_dir.iterdir() if p.is_dir())
-        self.assertEqual(len(dirs), 11)
+        # 每个基线示例必须存在；新增示例也会在下面逐一走正式打包器。
+        baseline = {
+            "01-minimal-primary", "02-custom-components", "03-full-light-dark", "04-video-detail-only",
+            "05-card-component-only", "06-adaptive-round-compact", "07-with-custom-settings",
+            "08-modular-full-studio", "09-orbit-controls", "10-linear-controls", "11-dynamic-menu",
+        }
+        self.assertFalse(baseline - {d.name for d in dirs})
         with tempfile.TemporaryDirectory() as tmp:
             for d in dirs:
                 out_pkg = Path(tmp) / f"{d.name}.rebtheme"
