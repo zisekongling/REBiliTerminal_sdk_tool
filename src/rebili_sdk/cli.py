@@ -115,6 +115,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_prev.add_argument("--page", default=None)
     p_prev.add_argument("--json", action="store_true", dest="as_json")
 
+    p_frame = tsub.add_parser("frame-preview", help="用合成数据预览原生外框；不会探测设备或账号")
+    p_frame.add_argument("target", help="主题源码目录或 .rebtheme")
+    p_frame.add_argument("out_svg", help="输出独立 SVG 示意图")
+    p_frame.add_argument("--page", required=True, help="公开 pageId 或已知扩展示例 ID")
+    p_frame.add_argument("--provider-present", action="store_true", help="仅模拟声明该扩展的模块存在")
+    p_frame.add_argument("--json", action="store_true", dest="as_json")
+
     p_studio = tsub.add_parser("studio", help="启动本地交互式手表可视化预览与调试工作台")
     p_studio.add_argument("target", help="源码目录或 .rebtheme 文件路径")
     p_studio.add_argument("--host", default="127.0.0.1")
@@ -217,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             return _emit(res, args.as_json)
 
+        if cmd == "frame-preview":
+            from rebili_sdk.native_frame_preview import frame_preview
+            return _emit(frame_preview(args.target, args.out_svg, args.page, args.provider_present), args.as_json)
         if cmd == "preview":
             res = generate_preview_html(args.target, args.out_html, page_id=args.page)
             return _emit(res, args.as_json)

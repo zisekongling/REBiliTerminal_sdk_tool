@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from rebili_sdk.list_surface import validate_list_surface
+from rebili_sdk.native_frame import validate_native_frame
 from rebili_sdk.menu_surface import validate_menu_surface
 from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TARGET, validate_hud_layout
 from rebili_sdk.contracts import (
@@ -119,6 +120,7 @@ def _validate_document(
                   validate_hud_layout(doc, target, capabilities, settings))
     errors.extend(f"layouts[{target}] ({path}): {msg}" for msg in validate_menu_surface(doc, target, capabilities))
     errors.extend(f"layouts[{target}] ({path}): {msg}" for msg in validate_list_surface(doc, target, capabilities))
+    errors.extend(f"layouts[{target}] ({path}): {msg}" for msg in validate_native_frame(doc, target, capabilities))
     node_types = DSL_NODE_TYPES | {"seek"} if target == HUD_TARGET else DSL_NODE_TYPES
     actions = HUD_ACTIONS if target == HUD_TARGET else DSL_ACTIONS
     count = 0

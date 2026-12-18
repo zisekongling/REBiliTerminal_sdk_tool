@@ -1,0 +1,22 @@
+{
+  "dslVersion": 2,
+  "target": "native.frame.search.main",
+  "root": {
+    "type": "column",
+    "paddingHDp": 5,
+    "children": [
+      {
+        "type": "slot",
+        "slot": "header",
+        "bg": "$surface",
+        "paddingHDp": 2,
+        "gravity": "center",
+        "minHeightDp": 42
+      },
+      {
+        "type": "slot",
+        "slot": "body"
+      }
+    ]
+  }
+}

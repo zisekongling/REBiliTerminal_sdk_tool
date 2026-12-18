@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.reading_frame",
+  "name": "阅读外框",
+  "author": "REBili SDK examples",
+  "version": "1.0",
+  "requires": [
+    "page.native_frame_v1"
+  ],
+  "supportedScopes": [
+    "page"
+  ]
+}

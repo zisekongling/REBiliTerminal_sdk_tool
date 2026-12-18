@@ -69,6 +69,7 @@
           "player.hud_v1",
           "menu.surface_v1",
           "list.surface_v1",
+          "page.native_frame_v1",
           "motion.transition",
           "settings.declarative",
           "scope.page",

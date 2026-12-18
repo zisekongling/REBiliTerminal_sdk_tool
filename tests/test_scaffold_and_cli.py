@@ -44,6 +44,7 @@ class ScaffoldCliAndStudioTest(unittest.TestCase):
         ex_dir = SDK_ROOT / "examples"
         dirs = sorted(p for p in ex_dir.iterdir() if p.is_dir())
         self.assertIn(ex_dir / "list-page-surface", dirs)
+        self.assertIn(ex_dir / "native-page-frame", dirs)
         self.assertGreaterEqual(len(dirs), 12)
         with tempfile.TemporaryDirectory() as tmp:
             for d in dirs:

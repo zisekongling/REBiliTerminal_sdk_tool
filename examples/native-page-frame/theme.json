@@ -1,0 +1,11 @@
+{
+  "layouts": {
+    "native.frame.video.detail": "layouts/video_detail.json",
+    "native.frame.search.main": "layouts/search_main.json",
+    "native.frame.message.center": "layouts/message_center.json",
+    "native.frame.user.profile": "layouts/user_profile.json",
+    "native.frame.user.myspace": "layouts/user_myspace.json",
+    "native.frame.downloads.list": "layouts/downloads_list.json",
+    "native.frame.ext.example.catalog": "layouts/ext_example_catalog.json"
+  }
+}

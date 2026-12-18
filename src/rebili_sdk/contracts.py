@@ -86,6 +86,7 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "player.hud_v1",
     "menu.surface_v1",
     "list.surface_v1",
+    "page.native_frame_v1",
     "motion.transition",
     "settings.declarative",
     "scope.page",
@@ -484,8 +485,9 @@ def is_action_allowed_on_page(page_id: str, action_id: str) -> bool:
 def export_contracts_snapshot() -> dict[str, Any]:
     """导出完整宿主契约字典，供 `rebili-sdk contracts --json` 与 AI Agent 直接读取。"""
     from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TEXT, HUD_CAPABILITY, HUD_TARGET
-    from rebili_sdk import list_surface
+    from rebili_sdk import list_surface, native_frame
     return {
+        "nativeFrame": native_frame.inventory(),
         "listPageSurface": {"requires": list_surface.CAPABILITY,
                             "targets": [list_surface.PREFIX + p for p in list_surface.PAGES],
                             "extensionPagePattern": list_surface.EXTENSION_ID.pattern,
