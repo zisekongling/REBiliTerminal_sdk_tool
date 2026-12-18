@@ -1,0 +1,14 @@
+{
+  "typography": {
+    "cardTitleSp": "16sp"
+  },
+  "spacing": {
+    "paddingBottomPercent": 0
+  },
+  "icons": {
+    "mark": "assets/icons/mark.svg"
+  },
+  "layouts": {
+    "item.video_card": "layouts/item.json"
+  }
+}

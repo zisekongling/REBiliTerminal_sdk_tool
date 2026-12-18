@@ -13,7 +13,7 @@ from rebili_sdk.builtins_catalog import (
 )
 from rebili_sdk.contracts import (
     BUILTIN_DECLARATIVE_COMPONENT_VIEW_IDS,
-    HOST_PAGES,
+    HOST_PAGES, INSET_KEYS, PARTIAL_CAPABILITY, MAX_INHERITANCE_DEPTH,
     PERMANENTLY_PROTECTED_COMPONENT_IDS,
     PageDescriptor,
     SUPPORTED_COLOR_KEYS,
@@ -63,12 +63,17 @@ class ResolvedAppearance:
     page_layout: ResolvedPageLayout
     degraded_reasons: list[str] = field(default_factory=list)
 
+    spacing: dict[str, TracedValue] = field(default_factory=dict)
+    layout_overrides: dict[str, str] = field(default_factory=dict)
+    resource_owners: dict[str, Any] = field(default_factory=dict)
+
     def flat_values(self) -> dict[str, Any]:
         out: dict[str, Any] = {}
         for group_name, mapping in (
             ("colors", self.colors),
             ("typography", self.typography),
             ("shapes", self.shapes),
+            ("spacing", self.spacing),
             ("effects", self.effects),
             ("components", self.components),
         ):
@@ -88,6 +93,9 @@ class ResolvedAppearance:
             "effects": {k: v.to_dict() for k, v in self.effects.items()},
             "components": {k: v.to_dict() for k, v in self.components.items()},
             "iconOverrides": self.icon_overrides,
+            "layoutOverrides": self.layout_overrides,
+            "resourceOwners": self.resource_owners,
+            "spacing": {k: v.to_dict() for k, v in self.spacing.items()},
             "pageLayout": self.page_layout.to_dict(),
             "degradedReasons": self.degraded_reasons,
         }
@@ -195,6 +203,11 @@ def _decode_token_map(obj: dict[str, Any] | None) -> dict[str, TokenValue]:
             out["typography.lineSpacingMultiplier"] = _parse_float_tv(t["lineSpacingMultiplier"], "")
         if "fontAsset" in t:
             out["typography.fontAsset"] = _parse_str_tv(t["fontAsset"])
+    sp = obj.get("spacing") or {}
+    if isinstance(sp, dict):
+        for k in INSET_KEYS:
+            if k in sp:
+                out[f"spacing.{k}"] = _parse_int_tv(sp[k])
     s = obj.get("shapes") or {}
     if isinstance(s, dict):
         for k in SUPPORTED_SHAPE_KEYS:
@@ -350,6 +363,21 @@ class ThemeResolver:
         if extra_themes:
             self.themes.update(extra_themes)
 
+    def dependency_error(self, theme_id: str) -> str | None:
+        """只用显式载入的已校验包和内置目录解析；不按 ID 联网或搜索磁盘。"""
+        seen: list[str] = []
+        key: str | None = theme_id
+        while key is not None:
+            if key in seen:
+                return f"循环继承：{' -> '.join(seen + [key])}"
+            if len(seen) > MAX_INHERITANCE_DEPTH:
+                return f"主题继承深度超过上限 {MAX_INHERITANCE_DEPTH}"
+            seen.append(key)
+            if key not in self.themes:
+                return f"缺少依赖：{' -> '.join(seen)}"
+            key = self.themes[key]["manifest"].get("extends")
+        return None
+
     def _inheritance_chain(self, theme_id: str) -> list[tuple[str, dict[str, Any]]]:
         rev: list[tuple[str, dict[str, Any]]] = []
         seen: set[str] = set()
@@ -401,6 +429,10 @@ class ThemeResolver:
             degraded_reasons.append(f"主题 {resolved_theme_id} 未找到，回落内置默认")
             resolved_theme_id = DEFAULT_SCHEME_ID
 
+        partial = PARTIAL_CAPABILITY in self.themes[resolved_theme_id]["manifest"].get("requires", [])
+        if partial and (reason := self.dependency_error(resolved_theme_id)):
+            degraded_reasons.append(reason + "；已回退内置主题")
+            resolved_theme_id, partial = DEFAULT_SCHEME_ID, False
         active_entry = self.themes[resolved_theme_id]
         active_theme_obj = active_entry["theme"]
         chain = self._inheritance_chain(resolved_theme_id)
@@ -433,6 +465,24 @@ class ThemeResolver:
         }
         layers.append((ResolutionLayer.HOST_DEFAULT, "global", "host.default", host_defaults))
 
+        def page_blocks(theme: dict[str, Any]) -> list[tuple[AppearanceScope, dict[str, Any]]]:
+            matching_page_overrides: list[tuple[AppearanceScope, dict[str, Any]]] = []
+            pages_obj = theme.get("pages") or {}
+            if isinstance(pages_obj, dict) and not (page_desc and page_desc.isolated_theme):
+                for pid, p_def in pages_obj.items():
+                    if not isinstance(p_def, dict):
+                        continue
+                    if p_def.get("component") and p_def.get("region"):
+                        ov_scope = AppearanceScope.component(pid, p_def["region"], p_def["component"])
+                    elif p_def.get("region"):
+                        ov_scope = AppearanceScope.region(pid, p_def["region"])
+                    else:
+                        ov_scope = AppearanceScope.page(pid)
+                    if ov_scope.matches(req_scope):
+                        matching_page_overrides.append((ov_scope, p_def))
+                matching_page_overrides.sort(key=lambda pair: pair[0].specificity)
+            return matching_page_overrides
+
         # L2: PARENT_THEME（根 -> 直接父级）
         for anc_id, anc_entry in chain[:-1]:
             layers.append(
@@ -444,21 +494,21 @@ class ThemeResolver:
                 )
             )
 
-        # 可选风格叠加（位于当前主题下层）
-        if (
-            not (page_desc and page_desc.isolated_theme)
-            and style_theme_id
-            and style_theme_id != resolved_theme_id
-            and style_theme_id in self.themes
-        ):
-            layers.append(
-                (
-                    ResolutionLayer.CURRENT_THEME,
-                    "global",
-                    style_theme_id,
-                    _tokens_for_mode(self.themes[style_theme_id]["theme"], effective_light),
-                )
-            )
+            if partial:
+                for ov_scope, p_def in page_blocks(anc_entry["theme"]):
+                    layers.append((ResolutionLayer.PARENT_THEME, ov_scope.stable_key,
+                                   f"{anc_id}#{ov_scope.stable_key}", _decode_token_map(p_def)))
+
+        # 局部覆盖的父链是明确选择：隐式 M3 风格只作底层兜底，不覆盖父包字体。
+        if (not (page_desc and page_desc.isolated_theme) and style_theme_id
+                and style_theme_id != resolved_theme_id and style_theme_id in self.themes
+                and (not partial or all(key != style_theme_id for key, _ in chain))):
+            style = (ResolutionLayer.PARENT_THEME if partial else ResolutionLayer.CURRENT_THEME,
+                     "global", style_theme_id, _tokens_for_mode(self.themes[style_theme_id]["theme"], effective_light))
+            if partial:
+                layers.insert(1, style)
+            else:
+                layers.append(style)
 
         # L3: CURRENT_THEME（全局 + 匹配当前作用域的 pages 覆盖 + 主题专属设置 bindTarget）
         cur_scope_key = f"page:{page_id}" if (page_id and page_id in page_overrides_map) else "global"
@@ -471,31 +521,6 @@ class ThemeResolver:
             )
         )
 
-        matching_page_overrides: list[tuple[AppearanceScope, dict[str, Any]]] = []
-        pages_obj = active_theme_obj.get("pages") or {}
-        if isinstance(pages_obj, dict) and not (page_desc and page_desc.isolated_theme):
-            for pid, p_def in pages_obj.items():
-                if not isinstance(p_def, dict):
-                    continue
-                if p_def.get("component") and p_def.get("region"):
-                    ov_scope = AppearanceScope.component(pid, p_def["region"], p_def["component"])
-                elif p_def.get("region"):
-                    ov_scope = AppearanceScope.region(pid, p_def["region"])
-                else:
-                    ov_scope = AppearanceScope.page(pid)
-                if ov_scope.matches(req_scope):
-                    matching_page_overrides.append((ov_scope, p_def))
-            matching_page_overrides.sort(key=lambda pair: pair[0].specificity)
-            for ov_scope, p_def in matching_page_overrides:
-                layers.append(
-                    (
-                        ResolutionLayer.CURRENT_THEME,
-                        ov_scope.stable_key,
-                        f"{resolved_theme_id}#{ov_scope.stable_key}",
-                        _decode_token_map(p_def),
-                    )
-                )
-
         bound_setting_tokens = _build_setting_bound_tokens(active_theme_obj, setting_values)
         if bound_setting_tokens and not (page_desc and page_desc.isolated_theme):
             layers.append(
@@ -506,6 +531,11 @@ class ThemeResolver:
                     bound_setting_tokens,
                 )
             )
+
+        matching_page_overrides = page_blocks(active_theme_obj)
+        for ov_scope, p_def in matching_page_overrides:
+            layers.append((ResolutionLayer.CURRENT_THEME, ov_scope.stable_key,
+                           f"{resolved_theme_id}#{ov_scope.stable_key}", _decode_token_map(p_def)))
 
         # L4: COMPONENT_MIXIN
         if not (page_desc and page_desc.isolated_theme):
@@ -634,17 +664,42 @@ class ThemeResolver:
             "videoCardStyle": _resolve_key("components.videoCardStyle", "default", ""),
         }
 
+        spacing_res: dict[str, TracedValue] = {}
+        if partial:
+            for key in INSET_KEYS:
+                tv = _resolve_key(f"spacing.{key}", 0, 0)
+                if tv.winner.layer != ResolutionLayer.HOST_DEFAULT.value:
+                    spacing_res[key] = tv
+        def asset_owner(tv: TracedValue) -> str:
+            source = tv.winner.source_id
+            for key in self.themes:
+                if source == key or source.startswith(key + "#") or source == f"theme_settings:{key}":
+                    return key
+            return resolved_theme_id
+
         merged_icons: dict[str, str] = {}
+        merged_layouts: dict[str, str] = {}
+        owners: dict[str, Any] = {"icons": {}, "layouts": {}, "font": asset_owner(typography_res["fontAsset"]),
+                                 "background": asset_owner(effects_res["backgroundAsset"]), "cardSvg": resolved_theme_id}
         resolved_layout = ResolvedPageLayout()
         if not (page_desc and page_desc.isolated_theme):
-            for _, anc_entry in chain:
-                icons = anc_entry["theme"].get("icons")
-                if isinstance(icons, dict):
-                    merged_icons.update(icons)
+            blocks = []
+            for anc_id, anc_entry in chain:
+                theme = anc_entry["theme"]
+                for group, merged in (("icons", merged_icons), ("layouts", merged_layouts)):
+                    for key, path in (theme.get(group) or {}).items():
+                        merged[key], owners[group][key] = path, anc_id
+                if theme.get("cardSvg"):
+                    owners["cardSvg"] = anc_id
+                if partial or anc_id == resolved_theme_id:
+                    for pair in page_blocks(theme):
+                        blocks.append(pair)
+                        if pair[1].get("cardSvg"):
+                            owners["cardSvg"] = anc_id
             tpl: str | None = None
             hidden: list[str] = []
             order: list[str] = []
-            for _, p_def in matching_page_overrides:
+            for _, p_def in blocks:
                 if p_def.get("template"):
                     tpl = str(p_def["template"])
                 for h in p_def.get("hiddenComponents") or []:
@@ -664,7 +719,7 @@ class ThemeResolver:
             shapes=shapes_res,
             effects=effects_res,
             components=components_res,
-            icon_overrides=merged_icons,
+            icon_overrides=merged_icons, layout_overrides=merged_layouts, resource_owners=owners, spacing=spacing_res,
             page_layout=resolved_layout,
             degraded_reasons=degraded_reasons,
         )

@@ -9,6 +9,7 @@ from typing import Any
 import zipfile
 
 from rebili_sdk.builtins_catalog import build_builtin_themes
+from rebili_sdk.contracts import PARTIAL_CAPABILITY
 from rebili_sdk.compiler import compile_theme_directory
 from rebili_sdk.resolver import ResolvedAppearance, ThemeResolver
 from rebili_sdk.tokens import AppearanceScope, SCREEN_PRESETS, ScreenProfile
@@ -144,14 +145,31 @@ def inspect_theme(
     screen_preset: str = "round_466",
     is_light_mode: bool = False,
     setting_values: dict[str, Any] | None = None,
+    parents: list[str | Path] | None = None,
 ) -> dict[str, Any]:
     """深度解析主题在指定页面、屏幕与明暗模式下的 7 层最终快照与完整溯源。"""
-    report, _ = load_theme_source(target)
+    report, assets = load_theme_source(target)
     if not report.ok or report.manifest is None or report.theme is None:
         return {"ok": False, "errors": report.errors, "warnings": report.warnings}
 
     tid = report.manifest["id"]
-    resolver = ThemeResolver(extra_themes={tid: {"manifest": report.manifest, "theme": report.theme}})
+    entries = {tid: {"manifest": report.manifest, "theme": report.theme}}
+    for path in parents or []:
+        parent, _ = load_theme_source(path)
+        if not parent.ok or parent.manifest is None or parent.theme is None:
+            return {"ok": False, "errors": parent.errors, "warnings": parent.warnings}
+        key = parent.manifest["id"]
+        if key in entries or key in build_builtin_themes():
+            return {"ok": False, "errors": [f"父包 ID 冲突：{key}"]}
+        entries[key] = {"manifest": parent.manifest, "theme": parent.theme}
+    resolver = ThemeResolver(extra_themes=entries)
+    if parents or PARTIAL_CAPABILITY in report.manifest.get("requires", []):
+        if reason := resolver.dependency_error(tid):
+            return {"ok": False, "errors": [reason], "warnings": report.warnings}
+        # 编译单包时允许依赖另装；inspect 给了父包后用完整图重新生成诊断。
+        report = validate_manifest_and_theme(report.manifest, report.theme, asset_files=assets, extra_themes=entries)
+        if not report.ok:
+            return {"ok": False, "errors": report.errors, "warnings": report.warnings}
     scope = AppearanceScope.page(page_id) if page_id else AppearanceScope.global_scope()
     screen = SCREEN_PRESETS.get(screen_preset, ScreenProfile())
     resolved = resolver.resolve(
@@ -205,12 +223,17 @@ def diff_themes(
         parent = entry["manifest"].get("extends")
         if parent == other["manifest"]["id"] and parent != tid and parent not in builtins:
             extra[parent] = other
-        return ThemeResolver(extra_themes=extra).resolve(
-            active_theme_id=tid, is_light_mode=is_light_mode, scope=scope, screen=screen
-        )
+        resolver = ThemeResolver(extra_themes=extra)
+        if PARTIAL_CAPABILITY in entry["manifest"].get("requires", []):
+            if reason := resolver.dependency_error(tid):
+                raise ValueError(f"{reason}；用 inspect --parent 检查独立父链；不能将回退主题误报为无差异")
+        return resolver.resolve(active_theme_id=tid, is_light_mode=is_light_mode, scope=scope, screen=screen)
 
-    res_a = _resolve(entry_a, entry_b)
-    res_b = _resolve(entry_b, entry_a)
+    try:
+        res_a = _resolve(entry_a, entry_b)
+        res_b = _resolve(entry_b, entry_a)
+    except ValueError as error:
+        return {"ok": False, "errors": [str(error)]}
 
     flat_a = res_a.flat_values()
     flat_b = res_b.flat_values()

@@ -1,0 +1,17 @@
+{
+  "dslVersion": 2,
+  "target": "item.video_card",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "svg",
+        "svgAsset": "assets/icons/mark.svg"
+      },
+      {
+        "type": "text",
+        "bind": "video.title"
+      }
+    ]
+  }
+}

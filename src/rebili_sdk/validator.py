@@ -32,7 +32,7 @@ from rebili_sdk.contracts import (
     FORBIDDEN_EXTENSIONS,
     HOST_PAGES,
     ID_REGEX,
-    KNOWN_HOST_CAPABILITIES,
+    KNOWN_HOST_CAPABILITIES, INSET_KEYS, PARTIAL_CAPABILITY,
     MAX_COMPRESSION_RATIO,
     MAX_IMAGE_PIXEL_EDGE,
     MAX_INHERITANCE_DEPTH,
@@ -379,6 +379,29 @@ def _validate_tokens_block(
                         )
 
 
+def _partial_block(block: Any, prefix: str, errors: list[str], assets: set[str] | None) -> None:
+    if not isinstance(block, dict):
+        return
+    if "cardSvg" in block:
+        dec = block["cardSvg"]
+        path = dec.get("asset") if isinstance(dec, dict) else None
+        if not isinstance(path, str) or not path.startswith("assets/icons/") or "\\" in path or ".." in path or (assets is not None and path not in assets):
+            errors.append(f"{prefix}cardSvg.asset：必须是本包内的图标")
+    spacing = block.get("spacing")
+    if spacing is not None:
+        if not isinstance(spacing, dict):
+            errors.append(f"{prefix}spacing 必须是 JSON 对象")
+        else:
+            for key in INSET_KEYS:
+                if key not in spacing:
+                    continue
+                value = spacing[key]
+                if isinstance(value, str) and value in SPECIAL_SEMANTICS:
+                    continue
+                if type(value) is not int or not 0 <= value <= 30:
+                    errors.append(f"{prefix}spacing.{key}: 需要 0..30 的整数百分比")
+
+
 def _check_inheritance_chain(
     manifest: dict[str, Any],
     lookup_theme: dict[str, dict[str, Any]],
@@ -455,6 +478,10 @@ def validate_manifest_and_theme(
         _check_inheritance_chain(manifest, lookup, errors, warnings)
 
     requires = manifest.get("requires", [])
+    if isinstance(requires, list) and PARTIAL_CAPABILITY in requires and not extends:
+        errors.append("局部覆盖包必须声明 manifest.extends")
+    if isinstance(manifest.get("optional"), list) and PARTIAL_CAPABILITY in manifest["optional"]:
+        errors.append("局部覆盖须声明为 requires，不能静默降级")
     if not isinstance(requires, list):
         errors.append("manifest.requires 必须是字符串数组")
     else:
@@ -490,6 +517,17 @@ def validate_manifest_and_theme(
         capabilities=[c for c in requires if isinstance(c, str)] if isinstance(requires, list) else [],
         settings=theme.get("settings", []) if isinstance(theme.get("settings", []), list) else [],
     )
+
+    if isinstance(requires, list) and PARTIAL_CAPABILITY in requires:
+        _partial_block(theme, "", errors, asset_paths)
+        _partial_block(theme.get("light"), "light.", errors, asset_paths)
+        if isinstance(theme.get("pages"), dict):
+            for pid, block in theme["pages"].items():
+                _partial_block(block, f"pages.{pid}.", errors, asset_paths)
+        if isinstance(theme.get("rules"), list):
+            for i, rule in enumerate(theme["rules"]):
+                if isinstance(rule, dict):
+                    _partial_block(rule.get("apply"), f"rules[{i}].apply.", errors, asset_paths)
 
     # 3. 令牌校验（dark + light）
     _validate_tokens_block(theme, "", errors, warnings, asset_paths=asset_paths)

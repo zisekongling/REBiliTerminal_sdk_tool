@@ -5,6 +5,9 @@
   "description": "定义核心设计令牌、亮色校色、单页局部覆盖、屏幕自适应规则、专属声明式设置与包内图标映射。",
   "type": "object",
   "$defs": {
+    "insetPercent": { "oneOf": [
+      { "type": "integer", "minimum": 0, "maximum": 30 }, { "$ref": "#/$defs/specialSemantic" }
+    ] },
     "specialSemantic": {
       "type": "string",
       "enum": ["@inherit", "@follow", "@off", "@reset"]
@@ -58,6 +61,14 @@
             "onSurface": { "$ref": "#/$defs/colorValue" },
             "error": { "$ref": "#/$defs/colorValue" },
             "link": { "$ref": "#/$defs/colorValue" }
+          }
+        },
+        "spacing": {
+          "type": "object",
+          "properties": {
+            "paddingHPercent": { "$ref": "#/$defs/insetPercent" },
+            "paddingTopPercent": { "$ref": "#/$defs/insetPercent" },
+            "paddingBottomPercent": { "$ref": "#/$defs/insetPercent" }
           }
         },
         "typography": {

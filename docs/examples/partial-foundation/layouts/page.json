@@ -1,0 +1,17 @@
+{
+  "dslVersion": 2,
+  "target": "page.default",
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "svg",
+        "svgAsset": "assets/icons/mark.svg"
+      },
+      {
+        "type": "slot",
+        "slot": "page_body"
+      }
+    ]
+  }
+}

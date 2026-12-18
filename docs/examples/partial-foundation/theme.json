@@ -1,0 +1,30 @@
+{
+  "colors": {
+    "primary": "#5790BB"
+  },
+  "typography": {
+    "cardTitleSp": "13sp"
+  },
+  "spacing": {
+    "paddingHPercent": 4,
+    "paddingBottomPercent": 6
+  },
+  "pages": {
+    "video.detail": {
+      "typography": {
+        "pageTitleSp": "17sp"
+      },
+      "colors": {
+        "card": "#344552"
+      }
+    }
+  },
+  "icons": {
+    "toolbar": "assets/icons/mark.svg",
+    "mark": "assets/icons/mark.svg"
+  },
+  "layouts": {
+    "item.video_card": "layouts/item.json",
+    "page.default": "layouts/page.json"
+  }
+}

@@ -96,6 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_inspect = tsub.add_parser("inspect", help="执行 7 层解析并输出每个令牌的完整来源溯源")
     p_inspect.add_argument("target", help="源码目录或 .rebtheme 文件路径")
+    p_inspect.add_argument("--parent", action="append", help="已安装父主题源码或包，可重复；不联网获取依赖")
     p_inspect.add_argument("--page", default=None, help="页面作用域 ID，如 video.detail / player.main")
     p_inspect.add_argument("--screen", choices=sorted(SCREEN_PRESETS.keys()), default="round_466", help="手表屏幕预设")
     p_inspect.add_argument("--light", action="store_true", help="按亮色模式解析")
@@ -193,7 +194,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.target,
                 page_id=args.page,
                 screen_preset=args.screen,
-                is_light_mode=args.light,
+                is_light_mode=args.light, parents=args.parent,
             )
             if args.as_json:
                 return _emit(res, True)

@@ -73,6 +73,9 @@ ALLOWED_SWITCH_WIDGET_KINDS: tuple[str, ...] = ("m3_material_switch", "classic_s
 ALLOWED_MENU_STYLES: tuple[str, ...] = ("icon", "text")
 ALLOWED_VIDEO_CARD_STYLES: tuple[str, ...] = ("default", "compact", "cover_top")
 
+PARTIAL_CAPABILITY = "theme.partial_v1"
+INSET_KEYS = ("paddingHPercent", "paddingTopPercent", "paddingBottomPercent")
+
 KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "colors.semantic",
     "typography.scale",
@@ -81,6 +84,7 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "effects.glass",
     "effects.ambient_glow",
     "effects.background_scrim",
+    PARTIAL_CAPABILITY,
     "layout.template",
     "layout.dsl_v2",
     "player.hud_v1",

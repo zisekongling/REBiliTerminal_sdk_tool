@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.paper",
+  "name": "纸页 · 基础",
+  "author": "REBili SDK",
+  "version": "1.0",
+  "requires": [
+    "layout.dsl_v2"
+  ]
+}

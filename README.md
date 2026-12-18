@@ -84,3 +84,5 @@ rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
+
+只想发布字体、留白或单个组件覆盖？见[局部继承包及配套父子示例](docs/partial-inheritance.md)。

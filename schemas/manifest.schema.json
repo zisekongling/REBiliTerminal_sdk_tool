@@ -71,7 +71,8 @@
           "motion.transition",
           "settings.declarative",
           "scope.page",
-          "scope.component"
+          "scope.component",
+          "theme.partial_v1"
         ]
       }
     },

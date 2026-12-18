@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.paper_reader",
+  "name": "纸页 · 阅读",
+  "author": "REBili SDK",
+  "version": "1.0",
+  "extends": "org.example.paper",
+  "requires": [
+    "theme.partial_v1",
+    "layout.dsl_v2"
+  ]
+}
