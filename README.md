@@ -64,7 +64,7 @@ rebili-sdk theme push dist/ocean.rebtheme --json
 | [`docs/rebtheme-protocol-v1.md`](docs/rebtheme-protocol-v1.md) | `.rebtheme` Schema v1 精确协议规范（严格对齐宿主源码） |
 | [`docs/host-contracts.md`](docs/host-contracts.md) | 宿主 16 页面 / 6 组件 / 8 动作 / 2 插槽 / 12 能力 / 20 `bindTarget` 参考 |
 | [`docs/plugin-architecture-roadmap.md`](docs/plugin-architecture-roadmap.md) | 主题插件、通用扩展与播放源插件演进边界 |
-| [`examples/`](examples/) | 11 套参考工程（含多文件主题、两种独立播放器 HUD 与普通环形菜单） |
+| [`examples/`](examples/) | 参考工程（含多文件主题、两种播放器 HUD、轮盘与扇叶菜单） |
 | [`schemas/`](schemas/) | `manifest.schema.json` 与 `theme.schema.json`（Draft 2020-12） |
 
 ### 让插件作者自行编写播放器控制层
@@ -77,7 +77,7 @@ rebili-sdk theme build examples/09-orbit-controls orbit.rebtheme --json
 rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```
 
-[动态主菜单示例](examples/11-dynamic-menu/) 使用 `menu.surface_v1`：显示终端当前真正启用的入口，按用户设置和当前登录状态分页；不写 Activity 名称。详见[菜单合同](docs/menu-surface-v1.md)。
+[动态主菜单示例](examples/11-dynamic-menu/) 使用 `menu.surface_v1`：显示终端当前真正启用的入口，按用户设置和当前登录状态分页；不写 Activity 名称。[扇叶示例](examples/fan-menu/) 使用同一组宿主入口，长按滑过只预览，抬手不跳转。详见[菜单合同](docs/menu-surface-v1.md)。
 
 ## 单元测试
 

@@ -1,0 +1,25 @@
+{
+  "dslVersion": 2,
+  "target": "menu.surface",
+  "root": {
+    "type": "radial",
+    "items": "menu.enabled",
+    "pageSize": 6,
+    "activation": "doubleTap",
+    "showIcons": true,
+    "radiusFraction": 0.97,
+    "children": [
+      {
+        "type": "button",
+        "bind": "menu.label",
+        "width": "40dp",
+        "height": "32dp",
+        "bg": "#283448",
+        "radiusDp": 14,
+        "textSizeSp": 10,
+        "textColor": "#FFFFFF"
+      }
+    ],
+    "menuGeometry": "fan"
+  }
+}

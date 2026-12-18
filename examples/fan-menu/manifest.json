@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.fan_menu",
+  "name": "扇叶菜单",
+  "author": "REBili SDK examples",
+  "version": "1.0.0",
+  "requires": [
+    "layout.dsl_v2",
+    "menu.surface_v1",
+    "menu.fan_v1"
+  ],
+  "supportedScopes": [
+    "page"
+  ]
+}

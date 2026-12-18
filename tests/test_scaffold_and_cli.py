@@ -43,7 +43,9 @@ class ScaffoldCliAndStudioTest(unittest.TestCase):
     def test_all_official_examples_build_and_validate(self) -> None:
         ex_dir = SDK_ROOT / "examples"
         dirs = sorted(p for p in ex_dir.iterdir() if p.is_dir())
-        self.assertEqual(len(dirs), 11)
+        # 逐项构建全部官方示例，不因其他功能新增示例而误报。
+        self.assertGreaterEqual(len(dirs), 12)
+        self.assertIn(ex_dir / "fan-menu", dirs)
         with tempfile.TemporaryDirectory() as tmp:
             for d in dirs:
                 out_pkg = Path(tmp) / f"{d.name}.rebtheme"

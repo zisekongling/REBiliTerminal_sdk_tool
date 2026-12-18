@@ -1,0 +1,14 @@
+{
+  "colors": {
+    "primary": "#6443A0"
+  },
+  "layouts": {
+    "menu.surface": "layouts/navigation.json"
+  },
+  "light": {
+    "colors": {
+      "link": "#125E90",
+      "primary": "#6443A0"
+    }
+  }
+}
