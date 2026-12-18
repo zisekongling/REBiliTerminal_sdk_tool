@@ -2,7 +2,9 @@
 
 > 实时机读版本请执行：`rebili-sdk contracts --json`
 
-## 1. 16 个稳定页面（`PageRegistry`）
+## 1. 稳定页面（`PageRegistry`）
+
+下表列出常见页面。完整公开列表运行 `rebili-sdk contracts --author-inventory`；同名页面不代表每个控件都可重写。
 
 | `pageId` | 模块 | 显示名 | 约束 | 允许模板 | 必留组件 |
 | --- | --- | --- | --- | --- | --- |

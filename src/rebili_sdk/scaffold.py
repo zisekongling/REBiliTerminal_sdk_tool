@@ -19,7 +19,7 @@ def _project_agents_md(theme_id: str, name: str, template: str) -> str:
 ## AI Agent 开发铁律
 
 1. **绝不添加可执行代码**：本包必须是纯数据 ZIP（禁止 `.dex/.apk/.so/.js/.lua/.py/.sh` 等脚本或二进制）。
-2. **先查宿主契约，不要凭记忆猜 ID**：运行 `rebili-sdk contracts --json` 获取全部 16 个合法 `pageId`、6 个组件、8 个操作、可声明的宿主能力与 20 个实时 `bindTarget`。
+2. **先查宿主契约，不要凭记忆猜 ID**：运行 `rebili-sdk contracts --json` 获取对应版本的合法 `pageId`、6 个组件、8 个操作、可声明的宿主能力与 20 个实时 `bindTarget`。
 3. **禁止越权行为**：
    - 禁止覆盖伪装隔离页（`disguise.calculator`、`disguise.bluetooth`）。
    - 禁止隐藏必留返回入口与关键操作（`topbar_back`、`topbar_title`、`action_play`、`action_play_pause`）。

@@ -34,7 +34,7 @@
 | `rebili-theme-author` | `.agents/skills/rebili-theme-author/SKILL.md` | 从零设计、编写、调优、分文件组织并打包 `.rebtheme` 主题插件 |
 | `rebili-theme-review-audit` | `.agents/skills/rebili-theme-review-audit/SKILL.md` | 安全审查、WCAG 可读性审计、7 层覆盖溯源分析与跨版本差异对比 |
 | `rebili-theme-device-debug` | `.agents/skills/rebili-theme-device-debug/SKILL.md` | 通过 ADB 推送到手表真机/模拟器、导入试用、安全恢复与崩溃排查 |
-| `rebili-plugin-contracts` | `.agents/skills/rebili-plugin-contracts/SKILL.md` | 核对宿主 16 个页面/6 个组件/8 个动作/12 项能力/20 个 `bindTarget` 及通用插件演进边界 |
+| `rebili-plugin-contracts` | `.agents/skills/rebili-plugin-contracts/SKILL.md` | 核对宿主公开页面/6 个组件/8 个动作/能力/20 个 `bindTarget` 及通用插件演进边界 |
 
 ## 4. 不可触碰的安全与协议红线
 

@@ -10,11 +10,13 @@
   - `rebili-sdk theme init` 默认为新主题工程自动生成专属 `AGENTS.md` 与 `.vscode/settings.json`（JSON Schema 自动补全）。
 - **`.rebtheme` Schema v1 全链路工具**：
   - **多文件源码编译器**：支持极简双文件或模块化目录（`colors/dark.json`、`colors/light.json`、`pages/<pageId>.json`、`components/*.json`、`rules.json`、`settings.json`、`icons.json`），编译期严格检测同层键冲突并输出宿主 100% 直接兼容的确定性 `.rebtheme` 包；
-  - **宿主同款安全校验 + WCAG 对比度审计**：完整复刻宿主 `ThemeValidator` / `ThemeAssetManager` / `ThemeSettingsStore` 规则（ZIP 防护、魔数检验、图片像素上限、继承环/深度、16 页面与必留组件边界、敏感信息脱敏、WCAG 2.1 可读性审计）；
+  - **宿主同款安全校验 + WCAG 对比度审计**：完整复刻宿主 `ThemeValidator` / `ThemeAssetManager` / `ThemeSettingsStore` 规则（ZIP 防护、魔数检验、图片像素上限、继承环/深度、公开页面与必留组件边界、敏感信息脱敏、WCAG 2.1 可读性审计）；
   - **7 层解析引擎与完整溯源（`inspect` / `diff`）**：复刻宿主 `ThemeResolver`（`HOST_DEFAULT → PARENT_THEME → CURRENT_THEME → COMPONENT_MIXIN → SCREEN_RULE → USER_OVERRIDE → HOST_GUARD`），输出每个令牌的 `TracedValue` 来源链；
-  - **本地手表可视化预览 Studio（`studio` / `preview`）**：零依赖内置 Web 工作台，支持圆屏 466×466 / 方屏 378×496 / 低功耗紧凑圆屏切换、暗/亮模式、播放器恒暗与伪装隔离测试、主题专属设置实时滑块调参、点击令牌查 7 层溯源与一键导出 `.rebtheme`；
+  - **本地手表可视化预览 Studio（`studio` / `preview`）**：零依赖内置 Web 工作台，支持圆屏 466×466 / 方屏 378×496 / 低功耗紧凑圆屏切换、暗/亮模式、播放器恒暗与合成状态兼容诊断、主题专属设置实时滑块调参、点击令牌查 7 层溯源与一键导出 `.rebtheme`；
   - **ADB 真机/模拟器调试桥（`adb devices` / `theme push`）**：一键编译校验并推送到手表/模拟器（支持普通版与共存版）。
 - **通用插件扩展位预留（`plugin list`）**：架构上已预留 `playback-source`（播放源插件）与 `extension`（通用功能扩展插件）注册模型，并严格标明当前宿主落地边界。
+
+离线对照不同状态、屏幕和宿主的教程见[作者状态预览](docs/author-state-preview.md)。
 
 ## 快速开始
 
@@ -62,7 +64,7 @@ rebili-sdk theme push dist/ocean.rebtheme --json
 | [`AGENTS.md`](AGENTS.md) | AI Agent 核心约束、命令速查与 Skills 路由 |
 | [`docs/ai-agent-workflow.md`](docs/ai-agent-workflow.md) | AI Agent 协作开发与 `--json` 自修复闭环指南 |
 | [`docs/rebtheme-protocol-v1.md`](docs/rebtheme-protocol-v1.md) | `.rebtheme` Schema v1 精确协议规范（严格对齐宿主源码） |
-| [`docs/host-contracts.md`](docs/host-contracts.md) | 宿主 16 页面 / 6 组件 / 8 动作 / 2 插槽 / 12 能力 / 20 `bindTarget` 参考 |
+| [`docs/host-contracts.md`](docs/host-contracts.md) | 宿主公开页面 / 6 组件 / 8 动作 / 2 插槽 / 宿主能力 / 20 `bindTarget` 参考 |
 | [`docs/plugin-architecture-roadmap.md`](docs/plugin-architecture-roadmap.md) | 主题插件、通用扩展与播放源插件演进边界 |
 | [`examples/`](examples/) | 11 套参考工程（含多文件主题、两种独立播放器 HUD 与普通环形菜单） |
 | [`schemas/`](schemas/) | `manifest.schema.json` 与 `theme.schema.json`（Draft 2020-12） |

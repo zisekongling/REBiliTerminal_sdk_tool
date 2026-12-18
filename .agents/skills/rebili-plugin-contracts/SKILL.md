@@ -1,6 +1,6 @@
 ---
 name: rebili-plugin-contracts
-description: 查询与核对 RE:哔哩终端宿主插件契约（16 个稳定 pageId、6 个组件、8 个操作、2 个 ExtensionSlot、12 项宿主能力、20 个实时 bindTarget）以及主题插件、播放源插件、通用扩展插件的边界。当 AI Agent 需要确认 ID、能力支持或解释插件边界时触发。
+description: 查询与核对 RE:哔哩终端宿主插件契约（公开稳定 pageId、6 个组件、8 个操作、2 个 ExtensionSlot、宿主能力、20 个实时 bindTarget）以及主题插件、播放源插件、通用扩展插件的边界。当 AI Agent 需要确认 ID、能力支持或解释插件边界时触发。
 ---
 
 # RE:哔哩终端宿主插件契约速查（AI Agent）
@@ -24,7 +24,7 @@ rebili-sdk plugin list --json
 
 ## 核心稳定 ID 速览
 
-- **13 个可定制业务页**：`home.recommend`、`video.detail`、`downloads.list`、`settings.appearance`、`menu.main`、`user.history`、`favorite.videos`、`message.center`、`search.main`、`dynamic.feed`、`reply.detail`、`user.profile`、`user.myspace`。
+- **常见公开业务页（非完整清单）**：`home.recommend`、`video.detail`、`downloads.list`、`settings.appearance`、`menu.main`、`user.history`、`favorite.videos`、`message.center`、`search.main`、`dynamic.feed`、`reply.detail`、`user.profile`、`user.myspace`。
 - **1 个强制恒暗页**：`player.main`（允许暗色覆写，亮色自动被 `HOST_GUARD` 拦截为暗色）。
 - **2 个完全隔离伪装页**：`disguise.calculator`、`disguise.bluetooth`（严禁覆盖）。
 - **4 个支持组件级混搭的组件**：`card`、`button`、`switch`、`video_card`（另有 `segmented_bar`、`dialog` 已登记样式属性）。

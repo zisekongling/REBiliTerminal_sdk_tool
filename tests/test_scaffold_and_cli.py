@@ -54,7 +54,7 @@ class ScaffoldCliAndStudioTest(unittest.TestCase):
         code, out = _run_cli(["contracts", "--json"])
         self.assertEqual(code, 0)
         contracts = json.loads(out)
-        self.assertEqual(len(contracts["pages"]), 16)
+        self.assertEqual(len(contracts["pages"]), 34)
 
         code, out = _run_cli(["plugin", "list", "--json"])
         self.assertEqual(code, 0)

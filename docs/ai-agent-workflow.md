@@ -9,7 +9,7 @@
   1. `rebili-theme-author`：创建/设计/编译 `.rebtheme` 主题插件；
   2. `rebili-theme-review-audit`：安全审查、WCAG 对比度审计、7 层溯源与版本差异；
   3. `rebili-theme-device-debug`：ADB 推包与真机/模拟器 L1/L2 回归验证；
-  4. `rebili-plugin-contracts`：宿主 16 页/6 组件/8 动作/12 能力/20 `bindTarget` 契约速查。
+  4. `rebili-plugin-contracts`：宿主公开页面/6 组件/8 动作/能力/20 `bindTarget` 契约速查。
 - **新建主题自带项目级 `AGENTS.md`**：执行 `rebili-sdk theme init ...` 时，SDK 默认会在新建主题工程内生成专属 `AGENTS.md` 与 `.vscode/settings.json`（JSON Schema 绑定）。把新建工程单独发给任意 AI Agent 也能直接理解全部约束。
 
 ## 2. 推荐 AI Agent 自修复闭环

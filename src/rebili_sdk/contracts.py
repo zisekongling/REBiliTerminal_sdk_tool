@@ -1,7 +1,7 @@
 """RE:哔哩终端宿主契约单一真源（严格对齐 `appearance_system_refactoring` 分支源码）。
 
 所有字段与约束均源自宿主 Kotlin 实现：
-- `HostExtensionContracts.kt`（16 个页面、6 个组件、8 个操作、2 个 ExtensionSlot）
+- `HostExtensionContracts.kt`（公开页面、6 个组件、8 个操作、2 个 ExtensionSlot）
 - `ThemeValidator.kt`（安全上限、禁用扩展名、敏感特征、宿主能力）
 - `ThemeSettingsStore.kt`（8 种设置类型与 20 个 bindTarget 白名单）
 - `ThemeAssetManager.kt`（字体/背景/图标目录、扩展名、大小与魔数约束）
@@ -13,6 +13,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 import re
 from typing import Any
+
+from rebili_sdk.host_inventory import load_inventory
 
 SUPPORTED_SCHEMA_VERSION = 1
 MAX_INHERITANCE_DEPTH = 8
@@ -226,136 +228,52 @@ class ExtensionSlotDescriptor:
     fallback_template: str = "default"
 
 
+# 页面约束来自宿主导出的公开注册表；中文名仅用于展示，不参与鉴权。
+_PAGE_NAMES = {
+    "article.detail": "专栏详情",
+    "downloads.list": "离线缓存列表",
+    "dynamic.detail": "动态详情",
+    "dynamic.feed": "动态列表",
+    "favorite.folders": "收藏夹列表",
+    "favorite.videos": "收藏夹视频",
+    "home.bangumi": "番剧",
+    "home.follow": "关注",
+    "home.hotsearch": "热搜",
+    "home.live": "直播",
+    "home.popular": "热门",
+    "home.precious": "入站必刷",
+    "home.ranking": "排行榜",
+    "home.recommend": "首页推荐",
+    "home.timeline": "时间线",
+    "home.watch_later": "稍后再看",
+    "live.detail": "直播详情",
+    "menu.main": "主菜单",
+    "message.center": "消息中心",
+    "message.private": "私信会话",
+    "page.default": "通用页面",
+    "page.primary": "一级页面",
+    "page.secondary": "二级页面",
+    "player.main": "播放器（强制恒暗）",
+    "reply.detail": "评论详情",
+    "search.main": "搜索主页",
+    "settings.appearance": "外观设置",
+    "settings.main": "设置首页",
+    "user.history": "历史记录",
+    "user.myspace": "个人空间",
+    "user.profile": "用户主页",
+    "video.detail": "视频详情",
+}
+
 HOST_PAGES: dict[str, PageDescriptor] = {
-    p.page_id: p
-    for p in (
-        PageDescriptor(
-            page_id="home.recommend",
-            module_id="home",
-            display_name="首页推荐",
-            allowed_regions=("topbar", "list"),
-            allowed_components=("video_card", "topbar_title", "topbar_clock"),
-            required_components=("topbar_back",),
-            allowed_templates=("default", "compact", "grid"),
-        ),
-        PageDescriptor(
-            page_id="video.detail",
-            module_id="video",
-            display_name="视频详情",
-            allowed_regions=("topbar", "header", "actions", "tabs", "comments"),
-            allowed_components=("video_header", "action_bar", "segmented_bar", "reply_card"),
-            required_components=("topbar_back", "action_play"),
-            allowed_templates=("default", "compact"),
-        ),
-        PageDescriptor(
-            page_id="downloads.list",
-            module_id="local",
-            display_name="离线缓存列表",
-            allowed_regions=("topbar", "list", "bottom_bar"),
-            allowed_components=("topbar_title", "download_card", "action_bar"),
-            required_components=("topbar_back",),
-            allowed_templates=("default", "compact"),
-        ),
-        PageDescriptor(
-            page_id="settings.appearance",
-            module_id="settings",
-            display_name="外观设置",
-            allowed_regions=("topbar", "list"),
-            allowed_components=("topbar_title", "setting_switch", "setting_choice", "setting_card"),
-            required_components=("topbar_back",),
-            allowed_templates=("default",),
-        ),
-        PageDescriptor(
-            page_id="menu.main",
-            module_id="navigation",
-            display_name="主菜单",
-            allowed_regions=("topbar", "list"),
-            allowed_components=("topbar_title", "button"),
-            required_components=("topbar_back",),
-            allowed_templates=("default", "compact"),
-        ),
-        PageDescriptor(
-            page_id="user.history",
-            module_id="user",
-            display_name="历史记录",
-            allowed_regions=("topbar", "list", "bottom_bar"),
-            allowed_components=("topbar_title", "video_card", "action_bar"),
-            required_components=("topbar_back",),
-            allowed_templates=("default", "compact"),
-        ),
-        PageDescriptor(
-            page_id="favorite.videos",
-            module_id="user",
-            display_name="收藏夹视频",
-            allowed_regions=("topbar", "list", "bottom_bar"),
-            allowed_components=("topbar_title", "video_card", "segmented_bar", "action_bar"),
-            required_components=("topbar_back",),
-            allowed_templates=("default", "compact"),
-        ),
-        PageDescriptor(
-            page_id="message.center",
-            module_id="message",
-            display_name="消息中心",
-            allowed_regions=("topbar", "list"),
-            allowed_components=("topbar_title", "card", "user_row"),
-            required_components=("topbar_back",),
-            allowed_templates=("default",),
-        ),
-        PageDescriptor(
-            page_id="search.main",
-            module_id="search",
-            display_name="搜索主页",
-            allowed_regions=("topbar", "search_bar", "tabs", "list"),
-            allowed_components=("topbar_title", "video_card", "segmented_bar", "button"),
-            required_components=("topbar_back",),
-            allowed_templates=("default", "compact"),
-        ),
-        PageDescriptor(
-            page_id="dynamic.feed",
-            module_id="dynamic",
-            display_name="动态列表",
-            allowed_regions=("topbar", "list"),
-            allowed_components=("topbar_title", "card", "button", "video_card"),
-            required_components=("topbar_back",),
-            allowed_templates=("default", "compact"),
-        ),
-        PageDescriptor(
-            page_id="reply.detail",
-            module_id="reply",
-            display_name="评论详情",
-            allowed_regions=("topbar", "list", "bottom_bar"),
-            allowed_components=("topbar_title", "card", "button"),
-            required_components=("topbar_back",),
-            allowed_templates=("default",),
-        ),
-        PageDescriptor(
-            page_id="user.profile",
-            module_id="user",
-            display_name="用户主页",
-            allowed_regions=("topbar", "tabs", "list"),
-            allowed_components=("topbar_title", "card", "segmented_bar", "video_card"),
-            required_components=("topbar_back",),
-            allowed_templates=("default",),
-        ),
-        PageDescriptor(
-            page_id="user.myspace",
-            module_id="user",
-            display_name="个人空间",
-            allowed_regions=("topbar", "header", "list"),
-            allowed_components=("topbar_title", "card", "button"),
-            required_components=("topbar_back",),
-            allowed_templates=("default",),
-        ),
-        PageDescriptor(
-            page_id="player.main",
-            module_id="playback",
-            display_name="播放器（强制恒暗）",
-            force_dark=True,
-            allowed_regions=("controls_top", "controls_bottom", "controls_right", "overlay"),
-            allowed_components=("player_controls", "player_panel"),
-            required_components=("topbar_back", "action_play_pause"),
-            allowed_templates=("default",),
-        ),
+    pid: PageDescriptor(
+        page_id=pid, module_id=p["module"], display_name=_PAGE_NAMES.get(pid, pid),
+        force_dark=p["forceDark"], allowed_regions=tuple(p["regions"]), allowed_components=tuple(p["components"]),
+        required_components=tuple(p["required"]), allowed_templates=tuple(p["templates"]),
+    )
+    for pid, p in load_inventory()["pages"].items()
+}
+# SDK 仍须显式拒绝这些既有的隔离页面；不会将它们发布到作者预览清单。
+HOST_PAGES.update({p.page_id: p for p in (
         PageDescriptor(
             page_id="disguise.calculator",
             module_id="disguise",
@@ -376,8 +294,8 @@ HOST_PAGES: dict[str, PageDescriptor] = {
             required_components=(),
             allowed_templates=("default",),
         ),
-    )
-}
+)})
+
 
 HOST_COMPONENTS: dict[str, ComponentDescriptor] = {
     c.component_id: c

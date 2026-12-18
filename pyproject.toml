@@ -33,3 +33,6 @@ Repository = "https://github.com/zisekongling/REBiliTerminal_sdk_tool"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+rebili_sdk = ["host-inventory.json"]

@@ -14,7 +14,7 @@ class ContractsAndResolverTest(unittest.TestCase):
     def test_contracts_match_host_baseline(self) -> None:
         snap = export_contracts_snapshot()
         self.assertEqual(snap["schemaVersion"], 1)
-        self.assertEqual(len(HOST_PAGES), 16)
+        self.assertEqual(len(HOST_PAGES), 34)
         self.assertEqual(len(HOST_COMPONENTS), 6)
         self.assertEqual(len(HOST_ACTIONS), 8)
         expected_capabilities = {

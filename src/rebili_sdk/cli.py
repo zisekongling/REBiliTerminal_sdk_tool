@@ -10,6 +10,8 @@ import tempfile
 from typing import Any
 
 from rebili_sdk import __version__
+from rebili_sdk.author_preview import STATES, VIEWPORTS
+from rebili_sdk.host_inventory import load_inventory
 from rebili_sdk.adb_bridge import DEFAULT_REMOTE_DIR, list_devices, push_rebtheme
 from rebili_sdk.contracts import export_contracts_snapshot
 from rebili_sdk.packager import build_rebtheme, diff_themes, inspect_theme, load_theme_source, unpack_rebtheme
@@ -50,6 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # contracts
     p_contracts = sub.add_parser("contracts", help="导出宿主插件契约（页面/组件/动作/能力/bindTarget）")
+    p_contracts.add_argument("--author-inventory", action="store_true", help="输出随 SDK 发布的公开宿主清单 JSON（可复用于预览）")
     p_contracts.add_argument("--json", action="store_true", dest="as_json", help="输出结构化 JSON（推荐 AI Agent 使用）")
 
     # plugin
@@ -113,11 +116,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_prev.add_argument("target", help="源码目录或 .rebtheme 文件路径")
     p_prev.add_argument("out_html", help="输出 HTML 文件路径")
     p_prev.add_argument("--page", default=None)
+    p_prev.add_argument("--state", choices=tuple(STATES), default="normal", help="本地合成状态")
+    p_prev.add_argument("--screen", choices=tuple(VIEWPORTS), help="只预览此视口；默认沿用多屏对照")
+    p_prev.add_argument("--host-inventory", type=Path, help="本地目标宿主导出的 host-inventory.json")
     p_prev.add_argument("--json", action="store_true", dest="as_json")
 
     p_studio = tsub.add_parser("studio", help="启动本地交互式手表可视化预览与调试工作台")
     p_studio.add_argument("target", help="源码目录或 .rebtheme 文件路径")
-    p_studio.add_argument("--host", default="127.0.0.1")
+    p_studio.add_argument("--host", default="127.0.0.1", help="只允许本机回环地址")
+    p_studio.add_argument("--host-inventory", type=Path, help="本地目标宿主的公开清单")
     p_studio.add_argument("--port", type=int, default=4173)
     p_studio.add_argument("--no-open", action="store_true", help="启动后不自动打开浏览器")
 
@@ -138,6 +145,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.group == "contracts":
+        if args.author_inventory:
+            print(json.dumps(load_inventory(), ensure_ascii=False, indent=2))
+            return 0
         snap = {"ok": True, **export_contracts_snapshot()}
         if args.as_json:
             print(json.dumps(snap, ensure_ascii=False, indent=2))
@@ -218,11 +228,16 @@ def main(argv: list[str] | None = None) -> int:
             return _emit(res, args.as_json)
 
         if cmd == "preview":
-            res = generate_preview_html(args.target, args.out_html, page_id=args.page)
+            res = generate_preview_html(args.target, args.out_html, page_id=args.page, state=args.state,
+                                        screen=args.screen, host_inventory=args.host_inventory)
             return _emit(res, args.as_json)
 
         if cmd == "studio":
-            run_studio_server(args.target, host=args.host, port=args.port, open_browser=not args.no_open)
+            try:
+                run_studio_server(args.target, host=args.host, port=args.port, open_browser=not args.no_open,
+                                  host_inventory=args.host_inventory)
+            except (OSError, ValueError) as exc:
+                return _emit({"ok": False, "errors": [str(exc)]}, False)
             return 0
 
         if cmd == "push":

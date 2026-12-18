@@ -5,6 +5,7 @@ from __future__ import annotations
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import html
+import ipaddress
 import json
 import mimetypes
 from pathlib import Path
@@ -13,23 +14,24 @@ from typing import Any
 from urllib.parse import unquote, urlparse
 import webbrowser
 
+from rebili_sdk.author_preview import DEFAULT_SCREENS, REASONS, STATES, VIEWPORTS, Fixture, analyze, sample_controls
+from rebili_sdk.host_inventory import load_inventory
 from rebili_sdk.contracts import HOST_PAGES
 from rebili_sdk.packager import build_rebtheme, load_theme_source
 from rebili_sdk.resolver import ThemeResolver
 from rebili_sdk.tokens import (
     AppearanceScope,
-    SCREEN_PRESETS,
-    ScreenProfile,
     auto_contrast_on_color,
-    contrast_ratio,
     hex_to_css_rgba,
 )
 
 
-def _render_watch_svg_or_html_card(resolved_dict: dict[str, Any], title: str) -> str:
+def _render_watch_svg_or_html_card(resolved_dict: dict[str, Any], title: str, fixture: Fixture, controls: tuple[str, ...]) -> str:
     c = {k: hex_to_css_rgba(v["value"]) for k, v in resolved_dict["colors"].items()}
     s = {k: v["value"] for k, v in resolved_dict["shapes"].items()}
     t = {k: v["value"] for k, v in resolved_dict["typography"].items()}
+    for key in ("cardTitleSp", "pageTitleSp"):
+        t[key] = float(t[key]) * float(resolved_dict["screen"]["fontScale"])
     eff = {k: v["value"] for k, v in resolved_dict["effects"].items()}
     scr = resolved_dict["screen"]
     layout = resolved_dict["pageLayout"]
@@ -37,8 +39,8 @@ def _render_watch_svg_or_html_card(resolved_dict: dict[str, Any], title: str) ->
     hidden = set(layout.get("hiddenComponents") or [])
     compact = layout.get("layoutTemplate") == "compact"
     border_radius = "50%" if is_round else "24px"
-    w_px = 240 if is_round else 210
-    h_px = 240 if is_round else 264
+    scale = 260 / max(scr["availableWidthPx"], scr["availableHeightPx"])
+    w_px, h_px = (round(scr[k] * scale) for k in ("availableWidthPx", "availableHeightPx"))
     card_r = f"{min(float(s['cardRadiusDp']), 28.0):.1f}px"
     btn_r = f"{min(float(s['buttonRadiusDp']), 999.0):.1f}px"
     stroke_w = f"{float(s['cardStrokeDp']):.1f}px"
@@ -51,6 +53,10 @@ def _render_watch_svg_or_html_card(resolved_dict: dict[str, Any], title: str) ->
     clock_html = "" if "topbar_clock" in hidden else f'<span style="color:{c["textSecondary"]};font-size:10px;">19:14</span>'
     pad_top = "14px" if compact else "20px"
 
+    control_html = "".join(f'<span class="watch-btn" style="background:{c["primary"]};color:{on_btn};border-radius:{btn_r};">{html.escape(v)}</span>' for v in controls[:4])
+    if len(controls) > 4:
+        control_html += f'<span>＋{len(controls) - 4}</span>'
+
     return f"""
     <div class="watch-wrap">
       <div class="watch-caption">{html.escape(title)} · {scr['shape']} {scr['availableWidthPx']}×{scr['availableHeightPx']} ({scr['availableWidthDp']}dp) · {glass_badge}</div>
@@ -60,13 +66,11 @@ def _render_watch_svg_or_html_card(resolved_dict: dict[str, Any], title: str) ->
           {clock_html}
         </div>
         <div class="watch-card" style="background:{c['card']};border-radius:{card_r};border:{stroke_w} solid {c['primary']};padding:8px 10px;">
-          <div style="color:{c['textPrimary']};font-size:{t['cardTitleSp']}px;font-weight:600;line-height:{t['lineSpacingMultiplier']};">手表端视频卡片预览</div>
-          <div style="color:{c['textSecondary']};font-size:11px;margin-top:3px;">UP主 · 12.4万播放 · <span style="color:{c['link']};">BV1xx411c7mD</span></div>
+          <div style="color:{c['textPrimary']};font-size:{t['cardTitleSp']}px;font-weight:600;line-height:{t['lineSpacingMultiplier']};">{html.escape(fixture.title)}</div>
+          <div style="color:{c['textSecondary']};font-size:11px;margin-top:3px;">{html.escape(fixture.detail)}</div>
         </div>
         <div class="watch-row" style="margin-top:8px;">
-          <span class="watch-btn" style="background:{c['primary']};color:{on_btn};border-radius:{btn_r};">主按钮</span>
-          <span class="watch-btn" style="background:{c['surface']};color:{c['textPrimary']};border-radius:{btn_r};border:1px solid {c['textSecondary']};">次按钮</span>
-          <span class="watch-pill" style="background:{c['secondary']};color:{on_btn};">开</span>
+          {control_html}
         </div>
         <div style="margin-top:6px;font-size:10px;color:{c['error']};">
           {html.escape('; '.join(resolved_dict.get('degradedReasons') or [])) or '无降级 · 正常渲染'}
@@ -80,34 +84,54 @@ def generate_preview_html(
     target: str | Path,
     output_html: str | Path,
     page_id: str | None = None,
+    *, state: str = "normal", screen: str | None = None, host_inventory: str | Path | None = None,
 ) -> dict[str, Any]:
-    """生成单文件离线交互预览与审计 HTML 报告。"""
-    report, _ = load_theme_source(target)
+    """生成只读、本地、无脚本的状态和兼容性报告；不访问设备或网络。"""
+    if state not in STATES or (screen is not None and screen not in VIEWPORTS):
+        return {"ok": False, "errors": ["未知的状态或屏幕预设"]}
+    if state == "locked":
+        if page_id not in (None, "player.main"):
+            return {"ok": False, "errors": ["locked 仅用于 player.main"]}
+        page_id = "player.main"
+    try:
+        inv = load_inventory(host_inventory)
+    except (OSError, ValueError) as exc:
+        return {"ok": False, "errors": [str(exc)]}
+    if state == "provider-missing":
+        if page_id not in (None, "ext.example.catalog") or "ext.example.catalog" not in inv.get("syntheticPages", []):
+            return {"ok": False, "errors": ["此状态仅用于目标宿主已公开的虚构扩展示例 ext.example.catalog"]}
+        page_id = "ext.example.catalog"
+    if page_id and page_id not in inv.get("syntheticPages", []) and (page_id not in HOST_PAGES or HOST_PAGES[page_id].isolated_theme):
+        return {"ok": False, "errors": ["所选页面没有公开的作者预览契约"]}
+    report, assets = load_theme_source(target)
     if not report.ok or report.manifest is None or report.theme is None:
-        return {"ok": False, "errors": report.errors, "warnings": report.warnings}
+        return {"ok": False, "importDecision": "sdk-reject", "errors": report.errors, "warnings": report.warnings}
+    scenarios = [(screen, screen, False)] if screen else list(DEFAULT_SCREENS)
+    result = analyze(report.manifest, report.theme, assets, inv, page_id, state, [v[1] for v in scenarios])
+    result.update({"state": state, "page": page_id, "screens": list(dict.fromkeys(v[1] for v in scenarios))})
+    diag_rows = "".join(
+        "<tr>" + "".join("<td>" + html.escape(str(s)) + "</td>" for s in (
+            r["target"], r["control"] or "—", r["screen"] or "整包", r["result"], REASONS[r["code"]])) + "</tr>"
+        for r in result["diagnostics"]
+    ) or "<tr><td colspan='5'>此主题没有额外的兼容性诊断</td></tr>"
+    fixture = STATES[state]
 
     tid = report.manifest["id"]
     resolver = ThemeResolver(extra_themes={tid: {"manifest": report.manifest, "theme": report.theme}})
     scope = AppearanceScope.page(page_id) if page_id else AppearanceScope.global_scope()
 
     cards_html: list[str] = []
-    scenarios = [
-        ("暗色 · 圆屏 466", "round_466", False),
-        ("亮色 · 圆屏 466", "round_466", True),
-        ("暗色 · 方屏 378×496", "rect_378x496", False),
-        ("低功耗紧凑圆屏", "compact_round_low_power", False),
-    ]
     snapshots: dict[str, Any] = {}
     for label, preset, is_light in scenarios:
         res = resolver.resolve(
             active_theme_id=tid,
             is_light_mode=is_light,
             scope=scope,
-            screen=SCREEN_PRESETS[preset],
+            screen=VIEWPORTS[preset],
         )
         d = res.to_dict()
         snapshots[label] = d
-        cards_html.append(_render_watch_svg_or_html_card(d, label))
+        cards_html.append(_render_watch_svg_or_html_card(d, label, fixture, sample_controls(fixture, page_id, preset, result)))
 
     contrast_rows = "".join(
         f"<tr><td>{c['mode']}</td><td>{html.escape(c['pair'])}</td>"
@@ -118,7 +142,7 @@ def generate_preview_html(
     )
     warn_items = "".join(f"<li>{html.escape(w)}</li>" for w in report.warnings) or "<li>无告警</li>"
 
-    primary_snap = snapshots["暗色 · 圆屏 466"]
+    primary_snap = next(iter(snapshots.values()))
     trace_rows = []
     for grp in ("colors", "shapes", "typography", "effects", "components"):
         for k, tv in primary_snap[grp].items():
@@ -134,6 +158,7 @@ def generate_preview_html(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
   <title>RE:哔哩终端主题预览 — {html.escape(report.manifest['name'])}</title>
   <style>
     body {{ margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#0d1117; color:#e6edf3; padding:24px; }}
@@ -144,7 +169,7 @@ def generate_preview_html(
     .watch-caption {{ font-size:12px; color:#8b949e; }}
     .watch-frame {{ box-sizing:border-box; overflow:hidden; border:4px solid #30363d; box-shadow:0 10px 28px rgba(0,0,0,.5); display:flex; flex-direction:column; }}
     .watch-topbar {{ display:flex; justify-content:space-between; align-items:center; }}
-    .watch-row {{ display:flex; gap:6px; align-items:center; }}
+    .watch-row {{ display:flex; flex-wrap:wrap; gap:4px; align-items:center; }}
     .watch-btn {{ padding:4px 10px; font-size:11px; font-weight:600; }}
     .watch-pill {{ padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; margin-left:auto; }}
     table {{ width:100%; border-collapse:collapse; margin-bottom:24px; font-size:13px; background:#161b22; }}
@@ -158,12 +183,17 @@ def generate_preview_html(
 <body>
   <h1>{html.escape(report.manifest['name'])} <small style="color:#8b949e;">({html.escape(tid)} v{html.escape(report.manifest['version'])})</small></h1>
   <div class="meta">作者：{html.escape(report.manifest['author'])} · 继承：<code>{html.escape(str(report.manifest.get('extends') or '无'))}</code> · 作用域：{html.escape(', '.join(report.manifest.get('supportedScopes') or ['global']))}</div>
+  <h2>合成状态：{html.escape(fixture.label)} · {html.escape(page_id or "global")}</h2>
+  <p>整包判定：<b>{result["importDecision"]}</b>。示意图非 Android 渲染，不执行主题代码；若整包被拒绝，以下令牌只是草稿参考。</p>
   <div class="grid">{''.join(cards_html)}</div>
+  <h2>目标宿主兼容性</h2>
+  <table><thead><tr><th>作用域/挂载点</th><th>控件/能力</th><th>视口</th><th>结果</th><th>原因</th></tr></thead><tbody>{diag_rows}</tbody></table>
+  <p>省略明细：{result["omitted"]}；整包判定包含所有声明。</p>
   <h2>WCAG 可读性对比度审计</h2>
   <table><thead><tr><th>模式</th><th>色对</th><th>前景 / 背景</th><th>对比度</th><th>结论</th></tr></thead><tbody>{contrast_rows}</tbody></table>
   <h2>告警列表</h2>
   <ul>{warn_items}</ul>
-  <h2>7 层解析结果与来源溯源（暗色 · 圆屏 466）</h2>
+  <h2>7 层解析结果与来源溯源（{html.escape(scenarios[0][0])}）</h2>
   <table><thead><tr><th>令牌</th><th>最终值</th><th>胜出层</th><th>来源</th><th>说明</th></tr></thead><tbody>{''.join(trace_rows)}</tbody></table>
 </body>
 </html>
@@ -171,7 +201,9 @@ def generate_preview_html(
     out = Path(output_html)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page_html, encoding="utf-8")
-    return {"ok": True, "output": str(out), "themeId": tid, "warnings": report.warnings}
+    ok = result["importDecision"] != "reject"
+    return {**result, "ok": ok, "output": str(out), "themeId": tid, "warnings": report.warnings,
+            "errors": [] if ok else ["此宿主无法导入此包；报告中列出了阻断原因。"]}
 
 
 _STUDIO_HTML = """<!doctype html>
@@ -229,8 +261,12 @@ _STUDIO_HTML = """<!doctype html>
       <select id="screenSelect" onchange="resolveNow()"></select>
     </div>
     <div class="field">
-      <label>页面作用域（含恒暗与伪装隔离页）</label>
+      <label>公开页面作用域（不含隔离页面）</label>
       <select id="pageSelect" onchange="resolveNow()"></select>
+    </div>
+    <div class="field">
+      <label for="authorState">合成状态（不访问真实设备/账户）</label>
+      <select id="authorState" onchange="chooseState()"></select>
     </div>
     <div class="field">
       <label><input type="checkbox" id="lightToggle" onchange="resolveNow()" /> 亮色模式（Light Mode）</label>
@@ -242,6 +278,7 @@ _STUDIO_HTML = """<!doctype html>
   <section class="panel stage">
     <div id="statusBadges"></div>
     <div id="watchCanvas" class="watch"></div>
+    <details style="max-width:460px"><summary>此页 / 控件的兼容性诊断</summary><pre id="authorDiagnostics"></pre></details>
     <div id="degradedInfo" style="font-size:12px;color:#fbbf24;"></div>
     <div style="width:100%;max-width:460px;">
       <h2>选中令牌的 7 层溯源链</h2>
@@ -259,9 +296,20 @@ _STUDIO_HTML = """<!doctype html>
 <script>
 let STATE = null;
 let SETTING_VALUES = {};
+let latestResolve = 0;
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function chooseState() {
+  const name = document.getElementById('authorState').value;
+  const page = document.getElementById('pageSelect');
+  if (name === 'locked') page.value = 'player.main';
+  if (name === 'provider-missing') page.value = 'ext.example.catalog';
+  resolveNow();
+}
 
 function argbToCss(hex) {
-  if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return hex;
+  if (typeof hex !== 'string' || !/^#(?:[a-f0-9]{6}|[a-f0-9]{8})$/i.test(hex)) return 'transparent';
   const raw = hex.slice(1);
   if (raw.length === 6) return hex;
   if (raw.length === 8) {
@@ -303,6 +351,10 @@ async function reloadState() {
       pageSel.appendChild(opt);
     }
   }
+  const states = document.getElementById('authorState');
+  if (!states.options.length) {
+    for (const [value, label] of Object.entries(STATE.authorStates)) states.add(new Option(label, value));
+  }
   renderSettingsPanel((STATE.theme && STATE.theme.settings) || []);
   renderValidation(STATE.validation);
   await resolveNow();
@@ -317,10 +369,10 @@ function renderSettingsPanel(defs) {
     const div = document.createElement('div');
     div.className = 'field';
     if (s.type === 'section') {
-      div.innerHTML = `<strong style="color:#93c5fd;">${s.title}</strong>`;
+      div.innerHTML = `<strong style="color:#93c5fd;">${esc(s.title)}</strong>`;
     } else if (s.type === 'slider' || s.type === 'number') {
-      div.innerHTML = `<label>${s.title} (<span id="val_${s.id}">${SETTING_VALUES[s.id]}</span>${s.unit || ''})</label>
-        <input type="range" min="${s.min ?? 0}" max="${s.max ?? 100}" value="${SETTING_VALUES[s.id]}" style="width:100%;" />`;
+      div.innerHTML = `<label>${esc(s.title)} (<span id="val_${esc(s.id)}">${esc(SETTING_VALUES[s.id])}</span>${esc(s.unit || '')})</label>
+        <input type="range" min="${Number(s.min ?? 0)}" max="${Number(s.max ?? 100)}" value="${esc(SETTING_VALUES[s.id])}" style="width:100%;" />`;
       div.querySelector('input').oninput = (e) => {
         SETTING_VALUES[s.id] = e.target.value;
         document.getElementById('val_' + s.id).textContent = e.target.value;
@@ -328,18 +380,18 @@ function renderSettingsPanel(defs) {
       };
     } else if (s.type === 'color') {
       const initColor = String(SETTING_VALUES[s.id] || '#38BDF8').replace(/^#[0-9A-Fa-f]{2}([0-9A-Fa-f]{6})$/, '#$1');
-      div.innerHTML = `<label>${s.title} (${s.bindTarget || '无绑定'})</label><input type="color" value="${initColor}" style="width:100%;height:34px;" />`;
+      div.innerHTML = `<label>${esc(s.title)} (${esc(s.bindTarget || '无绑定')})</label><input type="color" value="${esc(initColor)}" style="width:100%;height:34px;" />`;
       div.querySelector('input').oninput = (e) => { SETTING_VALUES[s.id] = e.target.value; resolveNow(); };
     } else if (s.type === 'switch') {
       const checked = String(SETTING_VALUES[s.id]).toLowerCase() === 'true' ? 'checked' : '';
-      div.innerHTML = `<label><input type="checkbox" ${checked} /> ${s.title}</label>`;
+      div.innerHTML = `<label><input type="checkbox" ${checked} /> ${esc(s.title)}</label>`;
       div.querySelector('input').onchange = (e) => { SETTING_VALUES[s.id] = e.target.checked ? 'true' : 'false'; resolveNow(); };
     } else if (s.type === 'single_choice') {
-      const opts = (s.options || []).map(o => `<option value="${o}" ${String(SETTING_VALUES[s.id])===String(o)?'selected':''}>${o}</option>`).join('');
-      div.innerHTML = `<label>${s.title}</label><select style="width:100%;">${opts}</select>`;
+      const opts = (s.options || []).map(o => `<option value="${esc(o)}" ${String(SETTING_VALUES[s.id])===String(o)?'selected':''}>${esc(o)}</option>`).join('');
+      div.innerHTML = `<label>${esc(s.title)}</label><select style="width:100%;">${opts}</select>`;
       div.querySelector('select').onchange = (e) => { SETTING_VALUES[s.id] = e.target.value; resolveNow(); };
     } else {
-      div.innerHTML = `<label>${s.title} (${s.type})</label><input type="text" value="${SETTING_VALUES[s.id] ?? ''}" style="width:100%;" />`;
+      div.innerHTML = `<label>${esc(s.title)} (${esc(s.type)})</label><input type="text" value="${esc(SETTING_VALUES[s.id] ?? '')}" style="width:100%;" />`;
       div.querySelector('input').onchange = (e) => { SETTING_VALUES[s.id] = e.target.value; resolveNow(); };
     }
     area.appendChild(div);
@@ -350,13 +402,19 @@ function renderValidation(v) {
   const el = document.getElementById('validationArea');
   if (!v) { el.textContent = '无数据'; return; }
   const status = v.ok ? '<span class="badge ok">校验通过</span>' : `<span class="badge err">${v.errorCount} 个阻断错误</span>`;
-  const errs = (v.errors || []).map(e => `<div style="color:#f87171;font-size:12px;margin-top:4px;">✗ ${e}</div>`).join('');
-  const warns = (v.warnings || []).map(w => `<div style="color:#fbbf24;font-size:12px;margin-top:4px;">⚠ ${w}</div>`).join('');
+  const errs = (v.errors || []).map(e => `<div style="color:#f87171;font-size:12px;margin-top:4px;">✗ ${esc(e)}</div>`).join('');
+  const warns = (v.warnings || []).map(w => `<div style="color:#fbbf24;font-size:12px;margin-top:4px;">⚠ ${esc(w)}</div>`).join('');
   el.innerHTML = `${status} <span class="badge">${v.warningCount} 警告</span>${errs}${warns}`;
 }
 
 async function resolveNow() {
+  const ticket = ++latestResolve;
+  const picker = document.getElementById('authorState');
+  const selectedPage = document.getElementById('pageSelect').value;
+  if ((picker.value === 'locked' && selectedPage !== 'player.main') ||
+      (picker.value === 'provider-missing' && selectedPage !== 'ext.example.catalog')) picker.value = 'normal';
   const payload = {
+    authorState: picker.value || 'normal',
     screenPreset: document.getElementById('screenSelect').value || 'round_466',
     pageId: document.getElementById('pageSelect').value || null,
     isLightMode: document.getElementById('lightToggle').checked,
@@ -368,12 +426,21 @@ async function resolveNow() {
     body: JSON.stringify(payload)
   });
   const data = await res.json();
-  if (!data.ok) return;
-  renderWatch(data.resolved);
+  if (ticket !== latestResolve) return;
+  const diagnostic = document.getElementById('authorDiagnostics');
+  if (!data.ok) {
+    diagnostic.textContent = (data.errors || []).join(' · ');
+    document.getElementById('watchCanvas').textContent = '无法预览';
+    return;
+  }
+  const a = data.authorPreview;
+  diagnostic.textContent = [a.importDecision, ...a.diagnostics.map(r =>
+    [r.target, r.control, r.screen, r.result, r.code].filter(Boolean).join(' · '))].join('\\n');
+  renderWatch(data.resolved, a);
   renderTokens(data.resolved);
 }
 
-function renderWatch(r) {
+function renderWatch(r, author) {
   const c = {};
   for (const [k, tv] of Object.entries(r.colors)) c[k] = argbToCss(tv.value);
   const s = r.shapes;
@@ -385,8 +452,9 @@ function renderWatch(r) {
   const compact = layout.layoutTemplate === 'compact';
 
   const w = document.getElementById('watchCanvas');
-  w.style.width = isRound ? '280px' : '240px';
-  w.style.height = isRound ? '280px' : '310px';
+  const scale = 280 / Math.max(scr.availableWidthPx, scr.availableHeightPx);
+  w.style.width = Math.round(scr.availableWidthPx * scale) + 'px';
+  w.style.height = Math.round(scr.availableHeightPx * scale) + 'px';
   w.style.borderRadius = isRound ? '50%' : '28px';
   w.style.background = c.background;
   w.style.color = c.textPrimary;
@@ -394,7 +462,7 @@ function renderWatch(r) {
 
   const bgAsset = r.effects.backgroundAsset && r.effects.backgroundAsset.value;
   if (bgAsset) {
-    w.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)), url('/api/asset/${encodeURI(bgAsset)}')`;
+    w.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.45)), url('/api/asset/${encodeURIComponent(bgAsset).replace(/'/g, "%27")}')`;
     w.style.backgroundSize = 'cover';
   } else {
     w.style.backgroundImage = 'none';
@@ -406,17 +474,17 @@ function renderWatch(r) {
 
   w.innerHTML = `
     <div class="watch-topbar" style="margin-bottom:${compact ? '4px' : '10px'};">
-      <span style="color:${c.primary};font-weight:700;font-size:${t.pageTitleSp.value}px;">‹ ${r.scope}</span>
+      <span style="color:${c.primary};font-weight:700;font-size:${Number(t.pageTitleSp.value) * scr.fontScale}px;">‹ ${esc(r.scope)}</span>
       ${hidden.has('topbar_clock') ? '' : `<span style="color:${c.textSecondary};font-size:11px;">19:14</span>`}
     </div>
     <div class="watch-card" style="background:${c.card};border-radius:${cardR}px;border:${stroke}px solid ${c.primary};">
-      <div style="font-size:${t.cardTitleSp.value}px;font-weight:600;line-height:${t.lineSpacingMultiplier.value};color:${c.textPrimary};">RE:哔哩终端 · 实时预览卡片</div>
-      <div style="font-size:11px;margin-top:4px;color:${c.textSecondary};">副文示例 · <span style="color:${c.link};">BV1ReBiliSDK</span></div>
+      <div style="font-size:${Number(t.cardTitleSp.value) * scr.fontScale}px;font-weight:600;line-height:${Number(t.lineSpacingMultiplier.value)};color:${c.textPrimary};">${esc(author.title)}</div>
+      <div style="font-size:11px;margin-top:4px;color:${c.textSecondary};">${esc(author.detail)}</div>
     </div>
     <div class="watch-actions">
-      <span style="background:${c.primary};color:${c.onPrimary};border-radius:${btnR}px;padding:5px 12px;font-size:12px;font-weight:600;">主操作</span>
-      <span style="background:${c.surface};color:${c.textPrimary};border-radius:${btnR}px;padding:5px 10px;font-size:12px;border:1px solid ${c.textSecondary};">次操作</span>
-      <span style="margin-left:auto;background:${c.secondary};color:${c.onPrimary};border-radius:999px;padding:2px 8px;font-size:11px;">${r.components.switchWidgetKind.value === 'classic_switch_material' ? '经典开关' : 'M3开关'}</span>
+      ${author.controls.slice(0, 4).map(label =>
+        `<span style="background:${c.primary};color:${c.onPrimary};border-radius:${btnR}px;padding:4px;font-size:12px">${esc(label)}</span>`).join('')}
+
     </div>
     <div style="margin-top:8px;font-size:11px;color:${c.error};">错误色 / 警告提示示例</div>
   `;
@@ -424,8 +492,8 @@ function renderWatch(r) {
   document.getElementById('statusBadges').innerHTML = `
     <span class="badge">${r.isLightMode ? '亮色' : '暗色'}</span>
     <span class="badge">${scr.shape} ${scr.availableWidthDp}×${scr.availableHeightDp}dp</span>
-    <span class="badge">模板: ${layout.layoutTemplate || 'default'}</span>
-    <span class="badge">玻璃: ${r.effects.glassEnabled.value ? r.effects.glassPreset.value : '关'}</span>
+    <span class="badge">模板: ${esc(layout.layoutTemplate || 'default')}</span>
+    <span class="badge">玻璃: ${esc(r.effects.glassEnabled.value ? r.effects.glassPreset.value : '关')}</span>
   `;
   document.getElementById('degradedInfo').textContent = (r.degradedReasons || []).join(' | ');
 }
@@ -438,7 +506,7 @@ function renderTokens(r) {
       const div = document.createElement('div');
       div.className = 'trace-item';
       const sw = grp === 'colors' ? `<span class="swatch" style="background:${argbToCss(tv.value)}"></span>` : '';
-      div.innerHTML = `${sw}<code>${grp}.${k}</code> = <strong>${tv.value}</strong> <span style="color:var(--muted);float:right;">${tv.winner.layer}</span>`;
+      div.innerHTML = `${sw}<code>${esc(grp)}.${esc(k)}</code> = <strong>${esc(tv.value)}</strong> <span style="color:var(--muted);float:right;">${esc(tv.winner.layer)}</span>`;
       div.onclick = () => {
         document.getElementById('traceDetail').textContent = JSON.stringify({token: `${grp}.${k}`, ...tv}, null, 2);
       };
@@ -454,9 +522,16 @@ reloadState();
 """
 
 
-def create_studio_server(target: str | Path, host: str = "127.0.0.1", port: int = 4173) -> ThreadingHTTPServer:
+def create_studio_server(target: str | Path, host: str = "127.0.0.1", port: int = 4173,
+                         host_inventory: str | Path | None = None) -> ThreadingHTTPServer:
     """创建本地可视化预览 Studio HTTP 服务（零第三方依赖）。"""
+    if host != "localhost" and not ipaddress.ip_address(host).is_loopback:
+        raise ValueError("为避免暴露主题源码，Studio 只允许本机回环地址")
     target_path = Path(target).resolve()
+    inventory = load_inventory(host_inventory)
+    public_pages = {k: {"display_name": v.display_name} for k, v in HOST_PAGES.items() if not v.isolated_theme}
+    for k in inventory.get("syntheticPages", []):
+        public_pages[k] = {"display_name": "虚构提供方"}
 
     class StudioHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -489,21 +564,25 @@ def create_studio_server(target: str | Path, host: str = "127.0.0.1", port: int 
                         "manifest": report.manifest,
                         "theme": report.theme,
                         "validation": report.to_dict(),
-                        "screenPresets": {k: v.to_dict() for k, v in SCREEN_PRESETS.items()},
-                        "pages": {k: {"display_name": v.display_name} for k, v in HOST_PAGES.items()},
+                        "screenPresets": {k: v.to_dict() for k, v in VIEWPORTS.items()},
+                        "pages": public_pages,
+                        "authorStates": {k: v.label for k, v in STATES.items()
+                                         if k != "provider-missing" or inventory.get("syntheticPages")},
                     }
                 )
                 return
 
             if parsed.path.startswith("/api/asset/"):
                 rel = unquote(parsed.path[len("/api/asset/") :]).lstrip("/")
-                _, assets = load_theme_source(target_path)
-                data = assets.get(rel)
+                report, assets = load_theme_source(target_path)
+                data = assets.get(rel) if report.ok and rel.startswith("assets/") else None
                 if data is None:
                     self.send_error(HTTPStatus.NOT_FOUND, "Asset not found")
                     return
                 ctype = mimetypes.guess_type(rel)[0] or "application/octet-stream"
                 self.send_response(HTTPStatus.OK)
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
@@ -536,23 +615,38 @@ def create_studio_server(target: str | Path, host: str = "127.0.0.1", port: int 
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
             if parsed.path == "/api/resolve":
-                length = int(self.headers.get("Content-Length", "0"))
-                raw = self.rfile.read(length) if length > 0 else b"{}"
                 try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if not 0 <= length <= 65536:
+                        raise ValueError()
+                    raw = self.rfile.read(length) if length else b"{}"
                     req = json.loads(raw.decode("utf-8"))
+                    if not isinstance(req, dict) or not isinstance(req.get("settingValues", {}), dict):
+                        raise ValueError()
                 except Exception:
                     self._send_json({"ok": False, "errors": ["无效 JSON 请求"]}, status=HTTPStatus.BAD_REQUEST)
                     return
 
-                report, _ = load_theme_source(target_path)
-                if not report.manifest or not report.theme:
+                report, assets = load_theme_source(target_path)
+                if not report.ok or report.manifest is None or report.theme is None:
                     self._send_json({"ok": False, "errors": report.errors}, status=HTTPStatus.BAD_REQUEST)
                     return
                 tid = report.manifest["id"]
                 resolver = ThemeResolver(extra_themes={tid: {"manifest": report.manifest, "theme": report.theme}})
                 page_id = req.get("pageId")
+                preset, state = req.get("screenPreset", "round_466"), req.get("authorState", "normal")
+                if (not isinstance(state, str) or state not in STATES or not isinstance(preset, str) or preset not in VIEWPORTS
+                        or (page_id is not None and (not isinstance(page_id, str) or page_id not in public_pages))
+                        or (state == "locked" and page_id != "player.main")
+                        or (state == "provider-missing" and page_id != "ext.example.catalog")):
+                    self._send_json({"ok": False, "errors": ["未知或不适用于此页的预览组合"]}, status=HTTPStatus.BAD_REQUEST)
+                    return
+                analysis = analyze(report.manifest, report.theme, assets, inventory, page_id, state, [preset])
+                fixture = STATES[state]
+                author = {**analysis, "state": state, "title": fixture.title, "detail": fixture.detail,
+                          "controls": sample_controls(fixture, page_id, preset, analysis)}
                 scope = AppearanceScope.page(page_id) if page_id else AppearanceScope.global_scope()
-                screen = SCREEN_PRESETS.get(req.get("screenPreset", "round_466"), ScreenProfile())
+                screen = VIEWPORTS[preset]
                 resolved = resolver.resolve(
                     active_theme_id=tid,
                     is_light_mode=bool(req.get("isLightMode", False)),
@@ -560,15 +654,16 @@ def create_studio_server(target: str | Path, host: str = "127.0.0.1", port: int 
                     setting_values=req.get("settingValues") or {},
                     screen=screen,
                 )
-                self._send_json({"ok": True, "resolved": resolved.to_dict()})
+                self._send_json({"ok": True, "resolved": resolved.to_dict(), "authorPreview": author})
                 return
             self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
 
     return ThreadingHTTPServer((host, port), StudioHandler)
 
 
-def run_studio_server(target: str | Path, host: str = "127.0.0.1", port: int = 4173, open_browser: bool = True) -> None:
-    server = create_studio_server(target, host=host, port=port)
+def run_studio_server(target: str | Path, host: str = "127.0.0.1", port: int = 4173, open_browser: bool = True,
+                      host_inventory: str | Path | None = None) -> None:
+    server = create_studio_server(target, host=host, port=port, host_inventory=host_inventory)
     actual_port = server.server_address[1]
     url = f"http://{host}:{actual_port}"
     print(f"RE:哔哩终端 主题 Studio 已启动: {url}")
