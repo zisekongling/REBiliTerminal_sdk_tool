@@ -22,7 +22,7 @@ class NativeSurfaceBundleTest(unittest.TestCase):
             src = Path(tmp) / "theme"
             src.mkdir()
             theme, manifest = {}, {}
-            requirements = set()
+            requirements, options = set(), set()
             for dirname, field in SURFACES.items():
                 directory = SDK / "examples" / dirname
                 example = json.loads((directory / "theme.json").read_text())
@@ -32,9 +32,11 @@ class NativeSurfaceBundleTest(unittest.TestCase):
                     theme.update(example)
                 theme[field] = example[field]
                 requirements.update(meta["requires"])
+                options.update(meta.get("optional", []))
 
             manifest["id"] = "org.example.native_surface_bundle"
             manifest["requires"] = sorted(requirements)
+            manifest["optional"] = sorted(options)
             (src / "theme.json").write_text(json.dumps(theme), encoding="utf-8")
             (src / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
             package = Path(tmp) / "combined.rebtheme"
