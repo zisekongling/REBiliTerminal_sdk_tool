@@ -1,0 +1,7 @@
+{
+  "hardwareInput": {
+    "listStepDp": 40,
+    "playerSeekSeconds": 5,
+    "playerDpad": "focus"
+  }
+}

@@ -145,6 +145,17 @@
       "description": "亮色模式专属令牌覆写（省略时沿用顶层暗色令牌）。",
       "$ref": "#/$defs/tokenBlock"
     },
+    "hardwareInput": {
+      "type": "object",
+      "description": "可选的前台表冠及方向键偏好；需在 manifest 声明 input.hardware_v1 并由用户启用。",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "listStepDp": { "type": "integer", "minimum": 8, "maximum": 96 },
+        "playerSeekSeconds": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "playerDpad": { "const": "focus" }
+      }
+    },
     "layouts": {
       "type": "object",
       "description": "将布局目标映射到 ZIP 中实际存在的 Layout DSL JSON 文件。",

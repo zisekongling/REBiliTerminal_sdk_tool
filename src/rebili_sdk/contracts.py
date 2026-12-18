@@ -85,6 +85,7 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "layout.dsl_v2",
     "player.hud_v1",
     "menu.surface_v1",
+    "input.hardware_v1",
     "motion.transition",
     "settings.declarative",
     "scope.page",
@@ -483,7 +484,10 @@ def is_action_allowed_on_page(page_id: str, action_id: str) -> bool:
 def export_contracts_snapshot() -> dict[str, Any]:
     """导出完整宿主契约字典，供 `rebili-sdk contracts --json` 与 AI Agent 直接读取。"""
     from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TEXT, HUD_CAPABILITY, HUD_TARGET
+    from rebili_sdk.hardware_input import BOUNDS, CAPABILITY as HARDWARE_CAP, LIST_PAGES
     return {
+        "hardwareInput": {"capability": HARDWARE_CAP, "bounds": {k: list(v) for k, v in BOUNDS.items()},
+                          "playerDpad": ["focus"], "listPages": list(LIST_PAGES), "requiresUserOptIn": True},
         "menuSurface": {"target": "menu.surface", "requires": "menu.surface_v1", "items": "menu.enabled",
                         "pageSizes": [4, 6, 8], "activation": ["tap", "doubleTap"], "itemBind": "menu.label"},
         "playerHud": {"target": HUD_TARGET, "requires": HUD_CAPABILITY, "actions": sorted(HUD_ACTIONS),

@@ -67,6 +67,8 @@ rebili-sdk theme push dist/ocean.rebtheme --json
 | [`examples/`](examples/) | 11 套参考工程（含多文件主题、两种独立播放器 HUD 与普通环形菜单） |
 | [`schemas/`](schemas/) | `manifest.schema.json` 与 `theme.schema.json`（Draft 2020-12） |
 
+[表冠与方向键](docs/hardware-input-v1.md)：为原生列表、点播进度和焦点导航设定可选步距或模式。附[可打包示例](docs/examples/hardware-input/)，不会改动系统键。
+
 ### 让插件作者自行编写播放器控制层
 
 [HUD 协议与安全边界](docs/player-hud-v1.md)。对比 [轨道布局 + 普通页面环形菜单](examples/09-orbit-controls/) 与 [文字行播放器](examples/10-linear-controls/)：主题 ID、布局树、配色和操作区都来自各自的包；播放、定位、锁定仍由终端执行。

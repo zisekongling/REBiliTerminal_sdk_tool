@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.crown",
+  "name": "表冠控制示例",
+  "version": "1.0.0",
+  "author": "RE 示例",
+  "optional": [
+    "input.hardware_v1"
+  ]
+}
