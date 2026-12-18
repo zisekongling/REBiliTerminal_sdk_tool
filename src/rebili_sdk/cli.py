@@ -199,6 +199,8 @@ def main(argv: list[str] | None = None) -> int:
                 return _emit(res, True)
             if not res.get("ok"):
                 return _emit(res, False)
+            for key, match in res.get("layoutVariants", {}).items():
+                print(f"布局 {key}: {match['id']} ({match['rootType']})")
             r = res["resolved"]
             print(f"主题: {r['themeId']} | 作用域: {r['scope']} | 模式: {'亮色' if r['isLightMode'] else '暗色'}")
             for grp in ("colors", "shapes", "typography", "effects", "components"):

@@ -1,0 +1,5 @@
+{
+  "layouts": {
+    "home.recommend": "layouts/feed.json"
+  }
+}

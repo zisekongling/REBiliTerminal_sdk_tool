@@ -249,6 +249,8 @@ SCREEN_PRESETS: dict[str, ScreenProfile] = {
     "round_396": ScreenProfile("round", 396, 396, 320),
     "rect_378x496": ScreenProfile("rect", 378, 496, 320),
     "rect_372x430": ScreenProfile("rect", 372, 430, 320),
+    "rect_landscape": ScreenProfile("rect", 496, 378, 320),
+    "large_text": ScreenProfile("round", 466, 466, 320, font_scale=1.40),
     "square_320": ScreenProfile("square", 320, 320, 280),
     "compact_round_low_power": ScreenProfile(
         "round", 360, 360, 320, font_scale=1.3, api_level=21, performance_tier="low", low_power_mode=True

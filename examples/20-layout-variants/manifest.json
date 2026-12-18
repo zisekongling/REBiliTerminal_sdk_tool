@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.watch_variants",
+  "name": "自适应书架",
+  "author": "REBili SDK examples",
+  "version": "1.0.0",
+  "requires": [
+    "layout.dsl_v2"
+  ],
+  "optional": [
+    "layout.variants_v1"
+  ],
+  "supportedScopes": [
+    "page"
+  ]
+}

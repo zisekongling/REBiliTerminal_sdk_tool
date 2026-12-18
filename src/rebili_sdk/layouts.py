@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, Iterable
 
+from rebili_sdk.layout_variants import branches
 from rebili_sdk.menu_surface import validate_menu_surface
 from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TARGET, validate_hud_layout
 from rebili_sdk.contracts import (
@@ -166,7 +167,7 @@ def _validate_document(
 
 def validate_layouts(
     overrides: Any, asset_files: dict[str, bytes] | None, errors: list[str], *,
-    capabilities: Iterable[str] = (), settings: Any = None,
+    capabilities: Iterable[str] = (), optional: Iterable[str] = (), settings: Any = None,
 ) -> None:
     refs = _layout_refs(overrides, errors)
     if asset_files is None:  # 单独校验 metadata 时没有文件表；build/validate ZIP 总是传字典（可空）。
@@ -198,6 +199,7 @@ def validate_layouts(
         if any(token in text for token in SENSITIVE_TOKENS):
             errors.append(f"{path}: 布局含敏感信息或本机绝对路径")
             continue
-        for target in names:
-            _validate_document(doc, target=target, path=path, asset_files=asset_files,
-                               errors=errors, capabilities=capabilities, settings=settings)
+        for name, view in branches(doc, set(capabilities) | set(optional), errors):
+            for target in names:
+                _validate_document(view, target=target, path=path if name is None else f"{path}#{name}",
+                                   asset_files=asset_files, errors=errors, capabilities=capabilities, settings=settings)

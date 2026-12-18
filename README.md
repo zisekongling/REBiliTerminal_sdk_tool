@@ -79,6 +79,8 @@ rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 
 [动态主菜单示例](examples/11-dynamic-menu/) 使用 `menu.surface_v1`：显示终端当前真正启用的入口，按用户设置和当前登录状态分页；不写 Activity 名称。详见[菜单合同](docs/menu-surface-v1.md)。
 
+[自适应书架示例](examples/20-layout-variants/)：同一推荐页可按圆/方屏、横竖屏、字号、省电状态选择不同布局。[变体协议与调试](docs/layout-variants-v1.md)。
+
 ## 单元测试
 
 ```bash

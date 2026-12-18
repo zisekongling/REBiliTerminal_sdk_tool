@@ -68,6 +68,7 @@
           "layout.dsl_v2",
           "player.hud_v1",
           "menu.surface_v1",
+          "layout.variants_v1",
           "motion.transition",
           "settings.declarative",
           "scope.page",

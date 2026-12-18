@@ -488,6 +488,7 @@ def validate_manifest_and_theme(
     validate_layouts(
         theme.get("layouts", {}), asset_files, errors,
         capabilities=[c for c in requires if isinstance(c, str)] if isinstance(requires, list) else [],
+        optional=[c for c in optional if isinstance(c, str)] if isinstance(optional, list) else [],
         settings=theme.get("settings", []) if isinstance(theme.get("settings", []), list) else [],
     )
 

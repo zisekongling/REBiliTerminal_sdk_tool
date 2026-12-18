@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 import zipfile
 
+from rebili_sdk.layout_variants import select as select_variant
 from rebili_sdk.builtins_catalog import build_builtin_themes
 from rebili_sdk.compiler import compile_theme_directory
 from rebili_sdk.resolver import ResolvedAppearance, ThemeResolver
@@ -146,7 +147,7 @@ def inspect_theme(
     setting_values: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """深度解析主题在指定页面、屏幕与明暗模式下的 7 层最终快照与完整溯源。"""
-    report, _ = load_theme_source(target)
+    report, files = load_theme_source(target)
     if not report.ok or report.manifest is None or report.theme is None:
         return {"ok": False, "errors": report.errors, "warnings": report.warnings}
 
@@ -161,8 +162,18 @@ def inspect_theme(
         setting_values=setting_values,
         screen=screen,
     )
+    choices = {}
+    for target_key, path in (report.theme.get("layouts") or {}).items():
+        if path in files:
+            doc = json.loads(files[path])
+            if isinstance(doc, dict) and doc.get("variants"):
+                chosen, root = select_variant(doc, shape=screen.shape, width=screen.available_width_px,
+                                              height=screen.available_height_px, font_scale=screen.font_scale,
+                                              low_power=screen.low_power_mode)
+                choices[target_key] = {"id": chosen, "rootType": root["type"], "file": path}
     return {
         "ok": True,
+        "layoutVariants": choices,
         "manifest": report.manifest,
         "warnings": report.warnings,
         "contrastChecks": report.contrast_checks,

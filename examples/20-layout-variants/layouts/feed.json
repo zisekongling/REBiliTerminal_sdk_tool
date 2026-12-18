@@ -1,0 +1,187 @@
+{
+  "dslVersion": 2,
+  "target": "home.recommend",
+  "root": {
+    "type": "column",
+    "width": "match",
+    "height": "match",
+    "children": [
+      {
+        "type": "button",
+        "text": "菜单",
+        "action": "@action/open_menu"
+      },
+      {
+        "type": "slot",
+        "slot": "feed_list",
+        "width": "match",
+        "height": "match",
+        "weight": 1
+      }
+    ]
+  },
+  "variants": [
+    {
+      "id": "reading",
+      "when": {
+        "text": "large"
+      },
+      "root": {
+        "type": "column",
+        "width": "match",
+        "height": "match",
+        "children": [
+          {
+            "type": "button",
+            "text": "打开菜单",
+            "textSizeSp": 20,
+            "action": "@action/open_menu"
+          },
+          {
+            "type": "slot",
+            "slot": "feed_list",
+            "width": "match",
+            "height": "match",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "saving",
+      "when": {
+        "power": "saving"
+      },
+      "root": {
+        "type": "column",
+        "width": "match",
+        "height": "match",
+        "children": [
+          {
+            "type": "slot",
+            "slot": "feed_list",
+            "width": "match",
+            "height": "match",
+            "weight": 1
+          },
+          {
+            "type": "button",
+            "text": "菜单",
+            "action": "@action/open_menu"
+          }
+        ]
+      }
+    },
+    {
+      "id": "wide",
+      "when": {
+        "orientation": "landscape"
+      },
+      "root": {
+        "type": "row",
+        "width": "match",
+        "height": "match",
+        "children": [
+          {
+            "type": "column",
+            "width": "76dp",
+            "height": "wrap",
+            "children": [
+              {
+                "type": "button",
+                "text": "菜单",
+                "action": "@action/open_menu"
+              },
+              {
+                "type": "button",
+                "text": "搜索",
+                "action": "@action/open_search"
+              }
+            ]
+          },
+          {
+            "type": "slot",
+            "slot": "feed_list",
+            "width": "match",
+            "height": "match",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "orbit",
+      "when": {
+        "shape": "round"
+      },
+      "root": {
+        "type": "column",
+        "width": "match",
+        "height": "match",
+        "children": [
+          {
+            "type": "row",
+            "width": "match",
+            "height": "wrap",
+            "children": [
+              {
+                "type": "button",
+                "text": "菜单",
+                "action": "@action/open_menu"
+              },
+              {
+                "type": "button",
+                "text": "搜索",
+                "action": "@action/open_search"
+              }
+            ]
+          },
+          {
+            "type": "slot",
+            "slot": "feed_list",
+            "width": "match",
+            "height": "match",
+            "weight": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "square",
+      "when": {
+        "shape": "square"
+      },
+      "root": {
+        "type": "column",
+        "width": "match",
+        "height": "match",
+        "children": [
+          {
+            "type": "slot",
+            "slot": "feed_list",
+            "width": "match",
+            "height": "match",
+            "weight": 1
+          },
+          {
+            "type": "row",
+            "width": "match",
+            "height": "wrap",
+            "children": [
+              {
+                "type": "button",
+                "text": "搜索",
+                "action": "@action/open_search"
+              },
+              {
+                "type": "button",
+                "text": "菜单",
+                "action": "@action/open_menu"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
