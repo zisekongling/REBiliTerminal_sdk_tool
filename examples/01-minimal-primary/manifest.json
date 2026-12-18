@@ -11,5 +11,8 @@
   "optional": [],
   "supportedScopes": [
     "global"
+  ],
+  "moduleExports": [
+    "palette"
   ]
 }

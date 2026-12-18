@@ -84,3 +84,5 @@ rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
+
+[模块混搭作者指南](docs/module-mix-v1.md)：允许用户分别挑选播放器控制层、主菜单和配色，而不必启用整个主题包。

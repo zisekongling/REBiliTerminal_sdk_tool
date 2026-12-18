@@ -10,5 +10,8 @@
   ],
   "supportedScopes": [
     "page"
+  ],
+  "moduleExports": [
+    "player"
   ]
 }

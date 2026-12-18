@@ -17,6 +17,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from rebili_sdk.builtins_catalog import build_builtin_themes
+from .module_mix import validate_module_exports
 from rebili_sdk.contracts import (
     ALLOWED_GLASS_PRESETS,
     ALLOWED_MENU_STYLES,
@@ -470,6 +471,7 @@ def validate_manifest_and_theme(
             if opt not in KNOWN_HOST_CAPABILITIES:
                 warnings.append(f"未知可选能力（宿主将静态回退）: {opt}")
 
+    errors.extend(validate_module_exports(manifest, theme))
     scopes = manifest.get("supportedScopes", [])
     if scopes is not None:
         if not isinstance(scopes, list):

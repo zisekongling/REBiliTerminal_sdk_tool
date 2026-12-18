@@ -68,6 +68,7 @@
           "layout.dsl_v2",
           "player.hud_v1",
           "menu.surface_v1",
+          "theme.module_mix_v1",
           "motion.transition",
           "settings.declarative",
           "scope.page",
@@ -82,6 +83,12 @@
       "items": {
         "type": "string"
       }
+    },
+    "moduleExports": {
+      "description": "可以单独混搭的模块；空数组禁止提供模块。不写时按本包实际布局和颜色识别。",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["player", "menu", "palette"] }
     },
     "supportedScopes": {
       "type": "array",
