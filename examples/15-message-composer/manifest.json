@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.pocket_writer",
+  "name": "口袋信笺",
+  "author": "REBili SDK examples",
+  "version": "1.0.0",
+  "requires": ["message.composer_v1"],
+  "supportedScopes": ["page"]
+}

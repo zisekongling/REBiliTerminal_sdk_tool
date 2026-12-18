@@ -1,0 +1,5 @@
+{
+  "noticePresentation": {
+    "form": "capsule", "edge": "top", "timing": "reading", "background": "#204552", "unreadHint": true
+  }
+}

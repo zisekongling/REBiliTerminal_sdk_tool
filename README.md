@@ -77,6 +77,8 @@ rebili-sdk theme build examples/09-orbit-controls orbit.rebtheme --json
 rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```
 
+[弹窗示例](examples/13-dialog-presentation/) 使用 `dialog.presentation_v1` 声明阅读区、选择列表、分享图标与单键关闭。详见[原生弹窗插槽](docs/dialog-presentation-v1.md)。
+
 [动态主菜单示例](examples/11-dynamic-menu/) 使用 `menu.surface_v1`：显示终端当前真正启用的入口，按用户设置和当前登录状态分页；不写 Activity 名称。详见[菜单合同](docs/menu-surface-v1.md)。
 
 ## 单元测试
@@ -84,3 +86,7 @@ rebili-sdk theme build examples/10-linear-controls linear.rebtheme --json
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
+
+应用内反馈（横幅、胶囊与可选前台未读入口）：见[提示契约](docs/in-app-notice-v1.md)及[可打包示例](examples/14-in-app-notice)。
+
+[会话内输入工具示例](examples/15-message-composer/) 使用 [message.composer_v1](docs/message-composer-v1.md) 自定义私信输入区的布局和工具顺序，保留原生编辑器、选图和发送逻辑。

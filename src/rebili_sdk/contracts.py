@@ -85,6 +85,9 @@ KNOWN_HOST_CAPABILITIES: tuple[str, ...] = (
     "layout.dsl_v2",
     "player.hud_v1",
     "menu.surface_v1",
+    "notice.presentation_v1",
+    "dialog.presentation_v1",
+    "message.composer_v1",
     "motion.transition",
     "settings.declarative",
     "scope.page",
@@ -482,12 +485,20 @@ def is_action_allowed_on_page(page_id: str, action_id: str) -> bool:
 
 def export_contracts_snapshot() -> dict[str, Any]:
     """导出完整宿主契约字典，供 `rebili-sdk contracts --json` 与 AI Agent 直接读取。"""
+    from rebili_sdk.dialog_presentation import CAPABILITY as DIALOG_CAPABILITY, ROLES as DIALOG_ROLES
     from rebili_sdk.player_hud import HUD_ACTIONS, HUD_TEXT, HUD_CAPABILITY, HUD_TARGET
     return {
+        "dialogPresentation": {"requires": DIALOG_CAPABILITY, "roles": DIALOG_ROLES},
+        "messageComposer": {"target": "message.private", "requires": "message.composer_v1",
+                            "launcher": ["full", "center"], "controls": ["stacked", "row"],
+                            "tools": ["image", "emote", "newline", "phrases"], "jumpOnNew": "boolean"},
         "menuSurface": {"target": "menu.surface", "requires": "menu.surface_v1", "items": "menu.enabled",
                         "pageSizes": [4, 6, 8], "activation": ["tap", "doubleTap"], "itemBind": "menu.label"},
         "playerHud": {"target": HUD_TARGET, "requires": HUD_CAPABILITY, "actions": sorted(HUD_ACTIONS),
                       "textBinds": sorted(HUD_TEXT), "shapes": ["round"], "layouts": ["radial", "seek"]},
+        "noticePresentation": {"requires": "notice.presentation_v1", "forms": ["banner", "capsule"],
+                               "edges": ["top", "bottom"], "timing": ["host", "reading"], "background": "#RRGGBB",
+                               "unreadHint": "requires separate, default-off host setting"},
         "schemaVersion": SUPPORTED_SCHEMA_VERSION,
         "hostProtocolBranch": "appearance_system_refactoring",
         "limits": {

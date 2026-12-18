@@ -1,0 +1,8 @@
+{
+  "dialogPresentation": {
+    "notice": {"titleAlign": "center", "textAlign": "center", "closeLabel": "close"},
+    "menu": {"layout": "cards", "density": "regular"},
+    "selection": {"layout": "list", "density": "comfortable"},
+    "share": {"layout": "cards", "icons": "host"}
+  }
+}

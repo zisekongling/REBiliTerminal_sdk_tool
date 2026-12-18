@@ -1,0 +1,8 @@
+{
+  "messageComposer": {
+    "launcher": "center",
+    "controls": "row",
+    "tools": ["emote", "image", "newline", "phrases"],
+    "jumpOnNew": true
+  }
+}

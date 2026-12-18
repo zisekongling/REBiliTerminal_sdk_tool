@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "org.example.reading_cards",
+  "name": "阅读卡片",
+  "author": "REBili SDK examples",
+  "version": "1.0.0",
+  "requires": ["dialog.presentation_v1"],
+  "supportedScopes": ["global"]
+}

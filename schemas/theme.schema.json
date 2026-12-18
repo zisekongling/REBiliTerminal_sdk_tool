@@ -141,9 +141,41 @@
   },
   "allOf": [{ "$ref": "#/$defs/tokenBlock" }],
   "properties": {
+    "dialogPresentation": {
+      "type": "object", "minProperties": 1, "additionalProperties": false,
+      "properties": {
+        "menu": {"type": "object", "minProperties": 1, "additionalProperties": false, "properties": {"layout": {"enum": ["list", "cards"]}, "titleAlign": {"enum": ["start", "center"]}, "textAlign": {"enum": ["start", "center"]}, "density": {"enum": ["regular", "comfortable"]}}},
+        "selection": {"type": "object", "minProperties": 1, "additionalProperties": false, "properties": {"layout": {"enum": ["list", "cards"]}, "titleAlign": {"enum": ["start", "center"]}, "textAlign": {"enum": ["start", "center"]}, "density": {"enum": ["regular", "comfortable"]}}},
+        "notice": {"type": "object", "minProperties": 1, "additionalProperties": false, "properties": {"layout": {"enum": ["list", "cards"]}, "titleAlign": {"enum": ["start", "center"]}, "textAlign": {"enum": ["start", "center"]}, "density": {"enum": ["regular", "comfortable"]}, "closeLabel": {"enum": ["native", "close"]}}},
+        "share": {"type": "object", "minProperties": 1, "additionalProperties": false, "properties": {"layout": {"enum": ["list", "cards"]}, "titleAlign": {"enum": ["start", "center"]}, "textAlign": {"enum": ["start", "center"]}, "density": {"enum": ["regular", "comfortable"]}, "icons": {"enum": ["none", "host"]}}}
+      }
+    },
+    "messageComposer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "launcher": { "enum": ["full", "center"] },
+        "controls": { "enum": ["stacked", "row"] },
+        "jumpOnNew": { "type": "boolean" },
+        "tools": {
+          "type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true,
+          "items": { "enum": ["image", "emote", "newline", "phrases"] }
+        }
+      }
+    },
     "light": {
       "description": "亮色模式专属令牌覆写（省略时沿用顶层暗色令牌）。",
       "$ref": "#/$defs/tokenBlock"
+    },
+    "noticePresentation": {
+      "type": "object", "additionalProperties": false, "required": ["form"],
+      "properties": {
+        "form": {"enum": ["banner", "capsule"]},
+        "edge": {"enum": ["top", "bottom"]},
+        "timing": {"enum": ["host", "reading"]},
+        "background": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+        "unreadHint": {"type": "boolean"}
+      }
     },
     "layouts": {
       "type": "object",

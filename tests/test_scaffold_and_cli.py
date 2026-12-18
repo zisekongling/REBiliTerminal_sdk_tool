@@ -43,7 +43,11 @@ class ScaffoldCliAndStudioTest(unittest.TestCase):
     def test_all_official_examples_build_and_validate(self) -> None:
         ex_dir = SDK_ROOT / "examples"
         dirs = sorted(p for p in ex_dir.iterdir() if p.is_dir())
-        self.assertEqual(len(dirs), 11)
+        shipped = {"01-minimal-primary", "02-custom-components", "03-full-light-dark",
+                   "04-video-detail-only", "05-card-component-only", "06-adaptive-round-compact",
+                   "07-with-custom-settings", "08-modular-full-studio", "09-orbit-controls",
+                   "10-linear-controls", "11-dynamic-menu", "13-dialog-presentation", "14-in-app-notice", "15-message-composer"}
+        self.assertTrue(shipped.issubset({d.name for d in dirs}))  # allow additional official examples
         with tempfile.TemporaryDirectory() as tmp:
             for d in dirs:
                 out_pkg = Path(tmp) / f"{d.name}.rebtheme"

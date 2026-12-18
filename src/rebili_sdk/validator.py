@@ -16,6 +16,8 @@ from typing import Any
 import xml.etree.ElementTree as ET
 import zipfile
 
+from rebili_sdk.in_app_notice import validate_notice
+from rebili_sdk.dialog_presentation import validate_dialog_presentation
 from rebili_sdk.builtins_catalog import build_builtin_themes
 from rebili_sdk.contracts import (
     ALLOWED_GLASS_PRESETS,
@@ -56,6 +58,7 @@ from rebili_sdk.contracts import (
     is_action_allowed_on_page,
 )
 from rebili_sdk.layouts import validate_layouts
+from rebili_sdk.message_composer import validate_message_composer
 from rebili_sdk.tokens import contrast_ratio
 
 
@@ -455,6 +458,7 @@ def validate_manifest_and_theme(
         _check_inheritance_chain(manifest, lookup, errors, warnings)
 
     requires = manifest.get("requires", [])
+    errors.extend(validate_message_composer(theme, requires))
     if not isinstance(requires, list):
         errors.append("manifest.requires 必须是字符串数组")
     else:
@@ -479,6 +483,8 @@ def validate_manifest_and_theme(
             if bad_scopes:
                 errors.append(f"非法作用域声明: {bad_scopes}")
 
+    errors.extend(validate_dialog_presentation(manifest, theme))
+
     # 2. 资产校验
     asset_paths: set[str] | None = set(asset_files.keys()) if asset_files is not None else None
     if asset_files:
@@ -492,6 +498,7 @@ def validate_manifest_and_theme(
     )
 
     # 3. 令牌校验（dark + light）
+    errors.extend(validate_notice(manifest, theme))
     _validate_tokens_block(theme, "", errors, warnings, asset_paths=asset_paths)
     light_obj = theme.get("light")
     if light_obj is not None:

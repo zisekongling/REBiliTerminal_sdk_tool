@@ -1,0 +1,4 @@
+{
+  "schemaVersion": 1, "id": "org.example.ink_notices", "name": "墨色提示",
+  "author": "RE SDK example", "version": "1.0.0", "requires": ["notice.presentation_v1"]
+}
