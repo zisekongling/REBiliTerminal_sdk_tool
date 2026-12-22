@@ -1,0 +1,3 @@
+{
+  "install": "set -euo pipefail\nPYTHON_BIN=\"$(command -v python3 || command -v python)\"\n\"$PYTHON_BIN\" -m pip install --no-input -e \".[test]\"\n\"$PYTHON_BIN\" -m rebili_sdk contracts --json >/dev/null\n\"$PYTHON_BIN\" -m rebili_sdk plugin list --json >/dev/null\nif command -v rebili-sdk >/dev/null 2>&1; then\n  rebili-sdk --help >/dev/null\nfi"
+}
